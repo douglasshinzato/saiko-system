@@ -1,0 +1,36 @@
+{
+  "version": "0.2",
+  "language": "en,pt",
+  "dictionaries": [
+    "node",
+    "typescript",
+    "npm",
+    "html",
+    "css",
+    "project-words"
+  ],
+  "dictionaryDefinitions": [
+    {
+      "name": "project-words",
+      "path": "./cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "ignorePaths": [
+    "node_modules/**",
+    "dist/**",
+    "build/**",
+    ".git/**",
+    "prisma/migrations/**",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "*.lock"
+  ],
+  "import": [
+    "@cspell/dict-node/cspell-ext.json",
+    "@cspell/dict-typescript/cspell-ext.json",
+    "@cspell/dict-npm/cspell-ext.json",
+    "@cspell/dict-html/cspell-ext.json",
+    "@cspell/dict-css/cspell-ext.json"
+  ]
+}

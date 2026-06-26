@@ -1,0 +1,40 @@
+# Palavras do projeto que o CSpell não conhece
+# Tecnologias e ferramentas
+oxlint
+oxlintrc
+tsup
+tsconfig
+vite
+vitejs
+fastify
+prisma
+neon
+netlify
+bcryptjs
+zod
+shadcn
+tanstack
+tailwindcss
+workbox
+
+# Termos do domínio (loja de pesca)
+saiko
+
+# Termos técnicos do projeto
+barcode
+barcodes
+skuId
+productId
+passwordHash
+colaborador
+colaboradores
+
+# Abreviações comuns em código
+repo
+monorepo
+middleware
+middlewares
+prefetch
+upsert
+dto
+uuid
