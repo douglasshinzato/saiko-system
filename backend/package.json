@@ -32,6 +32,10 @@
     "typescript": "~6.0.2"
   },
   "engines": {
-    "node": ">=22.21.0"
+    "node": ">=22.21.0 <23 || >=24.10.0"
+  },
+  "overrides": {
+    "esbuild": ">0.28.0",
+    "@hono/node-server": ">=1.19.13"
   }
 }
