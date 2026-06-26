@@ -1,0 +1,87 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
+import { prisma } from '../lib/prisma.js'
+import { requireAuth } from '../hooks/requireAuth.js'
+import { requireAdmin } from '../hooks/requireAdmin.js'
+import {
+  createSkuSchema,
+  updateSkuSchema,
+  skuParamsSchema,
+  skuByProductParamsSchema,
+} from '../schemas/sku.js'
+
+export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
+  // GET SKUs de um produto — todos os autenticados
+  app.get(
+    '/product/:productId',
+    { schema: { params: skuByProductParamsSchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const skus = await prisma.sku.findMany({
+        where: { productId: request.params.productId },
+        include: { barcodes: true },
+        orderBy: { createdAt: 'asc' },
+      })
+      return reply.send(skus)
+    },
+  )
+
+  // POST — criar SKU em um produto (somente ADMIN)
+  app.post(
+    '/product/:productId',
+    {
+      schema: { params: skuByProductParamsSchema, body: createSkuSchema },
+      onRequest: [requireAdmin],
+    },
+    async (request, reply) => {
+      const { productId } = request.params
+      const sku = await prisma.sku.create({
+        data: { ...request.body, productId },
+        include: { barcodes: true },
+      })
+      return reply.status(201).send(sku)
+    },
+  )
+
+  // PUT — atualizar SKU (somente ADMIN)
+  app.put(
+    '/:id',
+    { schema: { params: skuParamsSchema, body: updateSkuSchema }, onRequest: [requireAdmin] },
+    async (request, reply) => {
+      const sku = await prisma.sku.update({
+        where: { id: request.params.id },
+        data: request.body,
+        include: { barcodes: true },
+      })
+      return reply.send(sku)
+    },
+  )
+
+  // DELETE — excluir SKU. Se for o último do produto, excluir o produto pai também.
+  app.delete(
+    '/:id',
+    { schema: { params: skuParamsSchema }, onRequest: [requireAdmin] },
+    async (request, reply) => {
+      const { id } = request.params
+
+      const sku = await prisma.sku.findUnique({
+        where: { id },
+        select: { productId: true },
+      })
+      if (!sku) return reply.status(404).send({ message: 'SKU não encontrado.' })
+
+      const siblingCount = await prisma.sku.count({
+        where: { productId: sku.productId },
+      })
+
+      await prisma.$transaction(async (tx) => {
+        await tx.sku.delete({ where: { id } })
+
+        // ⚠️ Risco crítico: limpeza de órfão — exclui o produto pai se for o último SKU
+        if (siblingCount === 1) {
+          await tx.product.delete({ where: { id: sku.productId } })
+        }
+      })
+
+      return reply.status(204).send()
+    },
+  )
+}

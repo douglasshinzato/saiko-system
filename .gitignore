@@ -1,0 +1,42 @@
+# Dependências
+node_modules/
+
+# Build outputs
+dist/
+build/
+.output/
+
+# Ambiente
+.env
+.env.local
+.env.*.local
+
+# Prisma
+prisma/*.db
+prisma/*.db-journal
+
+# Vite
+*.local
+.vite/
+
+# PWA
+dist-pwa/
+sw.js
+workbox-*.js
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
