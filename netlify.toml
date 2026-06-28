@@ -1,0 +1,13 @@
+[build]
+  # Diz ao Netlify que a aplicação frontend está nesta pasta
+  base = "frontend"
+  # Comando de build que será executado dentro da pasta base
+  command = "npm run build"
+  # Pasta que será servida (relativa à pasta base)
+  publish = "dist"
+
+[[redirects]]
+  # Redirecionamento mágico para SPA (React Router)
+  from = "/*"
+  to = "/index.html"
+  status = 200
