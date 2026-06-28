@@ -3,6 +3,7 @@ import pkg from '@prisma/client'
 const { Prisma } = pkg
 import { prisma } from '../lib/prisma.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
+import { requireAuth } from '../hooks/requireAuth.js'
 import {
   createBarcodeSchema,
   barcodeParamsSchema,
@@ -10,6 +11,19 @@ import {
 } from '../schemas/barcode.js'
 
 export const barcodeRoutes: FastifyPluginAsyncZod = async (app) => {
+  // GET — listar barcodes de um SKU (acessível a autenticados)
+  app.get(
+    '/sku/:skuId',
+    { schema: { params: barcodeBySkuParamsSchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const barcodes = await prisma.barcode.findMany({
+        where: { skuId: request.params.skuId },
+        orderBy: { createdAt: 'desc' }
+      })
+      return reply.send(barcodes)
+    },
+  )
+
   // POST — adicionar barcode a um SKU (somente ADMIN)
   app.post(
     '/sku/:skuId',
