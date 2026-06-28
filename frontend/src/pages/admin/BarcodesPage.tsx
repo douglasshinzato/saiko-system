@@ -4,7 +4,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Trash2, ArrowLeft, Loader2 } from 'lucide-react'
+import { Plus, Trash2, ArrowLeft, Loader2, ScanBarcode, X, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import type { Barcode, Sku } from '@/types/api'
@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
 
 const barcodeSchema = z.object({
   barcode: z.string().min(1, 'Obrigatório'),
@@ -45,8 +47,16 @@ export default function BarcodesPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<BarcodeFormData>({ resolver: zodResolver(barcodeSchema) })
+
+  const handleScan = (code: string) => {
+    setValue('barcode', code, { shouldValidate: true })
+    stopScan()
+  }
+
+  const { isScanning, cameraError, startScan, stopScan } = useBarcodeScan({ onScan: handleScan })
 
   const createMutation = useMutation({
     mutationFn: (d: BarcodeFormData) => api.post<Barcode>(`/barcodes/sku/${skuId}`, d),
@@ -77,29 +87,59 @@ export default function BarcodesPage() {
           <p className="text-sm text-muted-foreground">{sku?.description}</p>
         </div>
         <div className="flex-1" />
-        <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) reset() }}>
-          <DialogTrigger asChild>
-            <Button id="btn-new-barcode" className="gap-2"><Plus className="h-4 w-4" /> Novo Código</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Adicionar Código de Barras</DialogTitle></DialogHeader>
-            <form id="barcode-form" onSubmit={handleSubmit((d) => createMutation.mutate(d))} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="barcode-input">Código de Barras</Label>
-                <Input
-                  id="barcode-input"
-                  placeholder="Escaneie ou digite o código"
-                  autoFocus
-                  {...register('barcode')}
-                />
-                {errors.barcode && <p className="text-sm text-destructive">{errors.barcode.message}</p>}
+          <Dialog open={createOpen} onOpenChange={(o) => { 
+            setCreateOpen(o)
+            if (!o) {
+              reset()
+              if (isScanning) stopScan()
+            }
+          }}>
+            <DialogTrigger asChild>
+              <Button id="btn-new-barcode" className="gap-2"><Plus className="h-4 w-4" /> Novo Código</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Adicionar Código de Barras</DialogTitle></DialogHeader>
+              
+              <div className="space-y-4 pt-2">
+                <div id={SCANNER_ELEMENT_ID} className={`w-full overflow-hidden rounded-lg ${isScanning ? 'block' : 'hidden'}`} />
+                
+                {cameraError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{cameraError}</AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="flex justify-center">
+                  {!isScanning ? (
+                    <Button id="btn-start-scan" variant="outline" className="w-full gap-2" onClick={startScan}>
+                      <ScanBarcode className="h-4 w-4" /> Usar Câmera
+                    </Button>
+                  ) : (
+                    <Button id="btn-stop-scan" variant="secondary" className="w-full gap-2" onClick={stopScan}>
+                      <X className="h-4 w-4" /> Fechar Câmera
+                    </Button>
+                  )}
+                </div>
               </div>
-              <Button id="barcode-form-submit" type="submit" className="w-full" disabled={createMutation.isPending}>
-                {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Adicionar
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+
+              <form id="barcode-form" onSubmit={handleSubmit((d) => createMutation.mutate(d))} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="barcode-input">Código de Barras</Label>
+                  <Input
+                    id="barcode-input"
+                    placeholder="Escaneie ou digite o código"
+                    autoFocus
+                    {...register('barcode')}
+                  />
+                  {errors.barcode && <p className="text-sm text-destructive">{errors.barcode.message}</p>}
+                </div>
+                <Button id="barcode-form-submit" type="submit" className="w-full" disabled={createMutation.isPending}>
+                  {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Adicionar
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
       </div>
 
       <div className="rounded-lg border">

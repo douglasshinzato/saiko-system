@@ -73,9 +73,20 @@ export default function ProductsPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [editProduct, setEditProduct] = useState<Product | null>(null)
 
+  const [searchQuery, setSearchQuery] = useState('')
+
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['products'],
     queryFn: () => api.get<Product[]>('/products'),
+  })
+
+  const filteredProducts = products?.filter((p) => {
+    const term = searchQuery.toLowerCase()
+    return (
+      p.name.toLowerCase().includes(term) ||
+      p.brand.toLowerCase().includes(term) ||
+      p.category.toLowerCase().includes(term)
+    )
   })
 
   const createMutation = useMutation({
@@ -98,22 +109,30 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Produtos</h1>
           <p className="text-sm text-muted-foreground">Gerencie o catálogo de produtos</p>
         </div>
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogTrigger asChild>
-            <Button id="btn-new-product" className="gap-2">
-              <Plus className="h-4 w-4" /> Novo Produto
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Novo Produto</DialogTitle></DialogHeader>
-            <ProductForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
-          </DialogContent>
-        </Dialog>
+        <div className="flex items-center gap-2">
+          <Input 
+            placeholder="Buscar produto..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full sm:w-64"
+          />
+          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <DialogTrigger asChild>
+              <Button id="btn-new-product" className="gap-2 shrink-0">
+                <Plus className="h-4 w-4" /> Novo Produto
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Novo Produto</DialogTitle></DialogHeader>
+              <ProductForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <div className="rounded-lg border">
@@ -134,7 +153,7 @@ export default function ProductsPage() {
                 ))}
               </TableRow>
             ))}
-            {products?.map((product) => (
+            {filteredProducts?.map((product) => (
               <TableRow key={product.id}>
                 <TableCell className="font-medium">{product.brand}</TableCell>
                 <TableCell>{product.name}</TableCell>
