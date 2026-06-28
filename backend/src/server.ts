@@ -22,7 +22,9 @@ app.setSerializerCompiler(serializerCompiler)
 
 // Plugins
 await app.register(fastifyCors, {
-  origin: process.env.FRONTEND_URL ?? '*',
+  origin: process.env.FRONTEND_URL && process.env.FRONTEND_URL !== '*' ? process.env.FRONTEND_URL : '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 })
 
 await app.register(fastifyJwt, {
