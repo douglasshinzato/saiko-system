@@ -101,7 +101,7 @@ export default function BarcodesPage() {
               <DialogHeader><DialogTitle>Adicionar Código de Barras</DialogTitle></DialogHeader>
               
               <div className="space-y-4 pt-2">
-                <div id={SCANNER_ELEMENT_ID} className={`w-full overflow-hidden rounded-lg ${isScanning ? 'block' : 'hidden'}`} />
+                <div id={SCANNER_ELEMENT_ID} className="w-full overflow-hidden rounded-lg" />
                 
                 {cameraError && (
                   <Alert variant="destructive">
