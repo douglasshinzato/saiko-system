@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
-import { Prisma } from '@prisma/client'
+import pkg from '@prisma/client'
+const { Prisma } = pkg
 import { prisma } from '../lib/prisma.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import {
