@@ -1,6 +1,7 @@
-import { createBrowserRouter } from 'react-router-dom'
-import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './guards'
 import { lazy, Suspense } from 'react'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './guards'
+import { Layout } from '@/components/layout/Layout'
 
 // Lazy loading para reduzir bundle inicial
 const LoginPage = lazy(() => import('../pages/LoginPage'))
@@ -29,27 +30,36 @@ export const router = createBrowserRouter([
   // Rotas públicas (só acessíveis sem login)
   {
     element: <PublicOnlyRoute />,
-    children: [
-      { path: '/login', element: withSuspense(LoginPage) },
-    ],
+    children: [{ path: '/login', element: withSuspense(LoginPage) }],
   },
-  // Rotas protegidas (qualquer usuário autenticado)
+
+  // Rotas protegidas — envoltas no Layout com Header
   {
     element: <ProtectedRoute />,
     children: [
-      { path: '/scanner', element: withSuspense(ScannerPage) },
+      {
+        element: <Layout />,
+        children: [{ path: '/scanner', element: withSuspense(ScannerPage) }],
+      },
     ],
   },
-  // Rotas de admin
+
+  // Rotas de admin — envoltas no Layout com Header
   {
     element: <AdminRoute />,
     children: [
-      { path: '/admin/products', element: withSuspense(ProductsPage) },
-      { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
-      { path: '/admin/skus/:skuId/barcodes', element: withSuspense(BarcodesPage) },
+      {
+        element: <Layout />,
+        children: [
+          { path: '/admin/products', element: withSuspense(ProductsPage) },
+          { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
+          { path: '/admin/skus/:skuId/barcodes', element: withSuspense(BarcodesPage) },
+        ],
+      },
     ],
   },
-  // Fallback
-  { path: '/', element: <LoginPage /> },
-  { path: '*', element: <LoginPage /> },
+
+  // Fallback — guards redirecionam para login ou scanner conforme auth
+  { path: '/', element: <Navigate to="/scanner" replace /> },
+  { path: '*', element: <Navigate to="/scanner" replace /> },
 ])

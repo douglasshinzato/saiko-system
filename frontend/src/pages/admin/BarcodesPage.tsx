@@ -1,3 +1,169 @@
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useParams, Link } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { Plus, Trash2, ArrowLeft, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { api, ApiError } from '@/lib/api'
+import type { Barcode, Sku } from '@/types/api'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Badge } from '@/components/ui/badge'
+
+const barcodeSchema = z.object({
+  barcode: z.string().min(1, 'Obrigatório'),
+})
+
+type BarcodeFormData = z.infer<typeof barcodeSchema>
+
 export default function BarcodesPage() {
-  return <div>Barcodes — em construção</div>
+  const { skuId } = useParams<{ skuId: string }>()
+  const queryClient = useQueryClient()
+  const [createOpen, setCreateOpen] = useState(false)
+
+  const { data: sku, isLoading: loadingSku } = useQuery<Sku>({
+    queryKey: ['sku', skuId],
+    queryFn: () => api.get<Sku>(`/skus/${skuId}`),
+  })
+
+  const { data: barcodes, isLoading: loadingBarcodes } = useQuery<Barcode[]>({
+    queryKey: ['barcodes', skuId],
+    queryFn: () => api.get<Barcode[]>(`/barcodes/sku/${skuId}`),
+    enabled: !!skuId,
+  })
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['barcodes', skuId] })
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<BarcodeFormData>({ resolver: zodResolver(barcodeSchema) })
+
+  const createMutation = useMutation({
+    mutationFn: (d: BarcodeFormData) => api.post<Barcode>(`/barcodes/sku/${skuId}`, d),
+    onSuccess: () => { invalidate(); toast.success('Código adicionado!'); setCreateOpen(false); reset() },
+    onError: (e: ApiError) => toast.error(e.message),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/barcodes/${id}`),
+    onSuccess: () => { invalidate(); toast.success('Código removido.') },
+    onError: (e: ApiError) => toast.error(e.message),
+  })
+
+  const backProductId = sku?.productId
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Link to={backProductId ? `/admin/products/${backProductId}/skus` : '/admin/products'}>
+          <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
+        </Link>
+        <div>
+          {loadingSku ? <Skeleton className="h-6 w-48" /> : (
+            <h1 className="text-2xl font-bold tracking-tight">
+              Códigos — <span className="font-mono text-lg">{sku?.sku}</span>
+            </h1>
+          )}
+          <p className="text-sm text-muted-foreground">{sku?.description}</p>
+        </div>
+        <div className="flex-1" />
+        <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) reset() }}>
+          <DialogTrigger asChild>
+            <Button id="btn-new-barcode" className="gap-2"><Plus className="h-4 w-4" /> Novo Código</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Adicionar Código de Barras</DialogTitle></DialogHeader>
+            <form id="barcode-form" onSubmit={handleSubmit((d) => createMutation.mutate(d))} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="barcode-input">Código de Barras</Label>
+                <Input
+                  id="barcode-input"
+                  placeholder="Escaneie ou digite o código"
+                  autoFocus
+                  {...register('barcode')}
+                />
+                {errors.barcode && <p className="text-sm text-destructive">{errors.barcode.message}</p>}
+              </div>
+              <Button id="barcode-form-submit" type="submit" className="w-full" disabled={createMutation.isPending}>
+                {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Adicionar
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Código de Barras</TableHead>
+              <TableHead className="hidden sm:table-cell">Adicionado em</TableHead>
+              <TableHead className="text-right">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loadingBarcodes && Array.from({ length: 3 }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
+                <TableCell />
+              </TableRow>
+            ))}
+            {barcodes?.map((b) => (
+              <TableRow key={b.id}>
+                <TableCell>
+                  <Badge variant="outline" className="font-mono">{b.barcode}</Badge>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell text-muted-foreground text-sm">
+                  {new Date(b.createdAt).toLocaleDateString('pt-BR')}
+                </TableCell>
+                <TableCell>
+                  <div className="flex justify-end">
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button id={`btn-delete-barcode-${b.id}`} variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Remover código?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            O código <strong className="font-mono">{b.barcode}</strong> será removido permanentemente.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate(b.id)}>
+                            Remover
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            {!loadingBarcodes && barcodes?.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
+                  Nenhum código cadastrado ainda.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  )
 }
