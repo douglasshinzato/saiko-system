@@ -24,6 +24,20 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
+  // GET SKU específico — todos os autenticados
+  app.get(
+    '/:id',
+    { schema: { params: skuParamsSchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const sku = await prisma.sku.findUnique({
+        where: { id: request.params.id },
+        include: { barcodes: true },
+      })
+      if (!sku) return reply.status(404).send({ message: 'SKU não encontrado.' })
+      return reply.send(sku)
+    },
+  )
+
   // POST — criar SKU em um produto (somente ADMIN)
   app.post(
     '/product/:productId',
