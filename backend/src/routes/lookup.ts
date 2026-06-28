@@ -30,17 +30,17 @@ export const lookupRoutes: FastifyPluginAsyncZod = async (app) => {
       const { product } = sku
 
       return reply.send({
-        product: {
-          id: product.id,
-          brand: product.brand,
-          name: product.name,
-          category: product.category,
-        },
         sku: {
           id: sku.id,
           sku: sku.sku,
           description: sku.description,
           price: sku.price,
+          product: {
+            id: product.id,
+            brand: product.brand,
+            name: product.name,
+            category: product.category,
+          },
         },
         barcode: found.barcode,
       })
