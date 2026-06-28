@@ -12,7 +12,8 @@ import { formatPrice } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -122,79 +123,93 @@ export default function SkusPage() {
         </Dialog>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Código</TableHead>
-              <TableHead>Descrição</TableHead>
-              <TableHead>Preço</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loadingSkus && Array.from({ length: 3 }).map((_, i) => (
-              <TableRow key={i}>{Array.from({ length: 4 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-20" /></TableCell>)}</TableRow>
-            ))}
-            {skus?.map((sku) => (
-              <TableRow key={sku.id}>
-                <TableCell className="font-mono text-sm">{sku.sku}</TableCell>
-                <TableCell>{sku.description}</TableCell>
-                <TableCell className="font-semibold">{formatPrice(sku.price)}</TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Link to={`/admin/skus/${sku.id}/barcodes`}>
-                      <Button id={`btn-barcodes-${sku.id}`} variant="ghost" size="icon" title="Códigos de barras">
-                        <Barcode className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                    <Dialog open={editSku?.id === sku.id} onOpenChange={(o) => !o && setEditSku(null)}>
-                      <DialogTrigger asChild>
-                        <Button id={`btn-edit-sku-${sku.id}`} variant="ghost" size="icon" onClick={() => setEditSku(sku)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader><DialogTitle>Editar SKU</DialogTitle></DialogHeader>
-                        <SkuForm
-                          defaultValues={{ sku: sku.sku, description: sku.description, price: sku.price.replace('.', ',') }}
-                          onSubmit={updateMutation.mutate}
-                          isLoading={updateMutation.isPending}
-                        />
-                      </DialogContent>
-                    </Dialog>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button id={`btn-delete-sku-${sku.id}`} variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            O SKU <strong>{sku.sku}</strong> e todos os seus códigos de barras serão excluídos.
-                            {skus.length === 1 && ' Como é o único SKU, o produto pai também será excluído.'}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate(sku.id)}>
-                            Excluir
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!loadingSkus && skus?.length === 0 && (
-              <TableRow><TableCell colSpan={4} className="py-10 text-center text-muted-foreground">Nenhum SKU cadastrado ainda.</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {loadingSkus && Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i}>
+            <CardHeader className="pb-2">
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-4 w-3/4" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-6 w-1/3 mb-4" />
+              <div className="flex justify-end gap-1">
+                <Skeleton className="h-9 w-9" />
+                <Skeleton className="h-9 w-9" />
+                <Skeleton className="h-9 w-9" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        {skus?.map((sku) => (
+          <Card key={sku.id} className="flex flex-col">
+            <CardHeader className="pb-2">
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle className="font-mono text-base">{sku.sku}</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">{sku.description}</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-end mt-2">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-lg font-bold text-primary">{formatPrice(sku.price)}</span>
+                <Badge variant="secondary" className="font-mono text-xs">
+                  {sku.barcodes?.length || 0} {(sku.barcodes?.length === 1) ? 'código' : 'códigos'}
+                </Badge>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                <Link to={`/admin/skus/${sku.id}/barcodes`}>
+                  <Button id={`btn-barcodes-${sku.id}`} variant="outline" size="sm" className="gap-2 w-full sm:w-auto" title="Códigos de barras">
+                    <Barcode className="h-4 w-4" /> Códigos
+                  </Button>
+                </Link>
+                <Dialog open={editSku?.id === sku.id} onOpenChange={(o) => !o && setEditSku(null)}>
+                  <DialogTrigger asChild>
+                    <Button id={`btn-edit-sku-${sku.id}`} variant="ghost" size="icon" onClick={() => setEditSku(sku)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader><DialogTitle>Editar SKU</DialogTitle></DialogHeader>
+                    <SkuForm
+                      defaultValues={{ sku: sku.sku, description: sku.description, price: sku.price.replace('.', ',') }}
+                      onSubmit={updateMutation.mutate}
+                      isLoading={updateMutation.isPending}
+                    />
+                  </DialogContent>
+                </Dialog>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button id={`btn-delete-sku-${sku.id}`} variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        O SKU <strong>{sku.sku}</strong> e todos os seus códigos de barras serão excluídos.
+                        {skus.length === 1 && ' Como é o único SKU, o produto pai também será excluído.'}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate(sku.id)}>
+                        Excluir
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
+      {!loadingSkus && skus?.length === 0 && (
+        <div className="py-12 text-center border rounded-lg border-dashed">
+          <p className="text-muted-foreground">Nenhum SKU cadastrado ainda.</p>
+        </div>
+      )}
     </div>
   )
 }
