@@ -30,6 +30,8 @@ productId
 skuId
 
 # Abreviações comuns em código
+aleatoria
+datasource
 dto
 middleware
 middlewares
@@ -37,5 +39,6 @@ monorepo
 prefetch
 repo
 skus
+sslmode
 upsert
 uuid
