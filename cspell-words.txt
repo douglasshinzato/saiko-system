@@ -37,6 +37,7 @@ middleware
 middlewares
 monorepo
 prefetch
+qrcode
 repo
 skus
 sslmode
