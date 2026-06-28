@@ -79,13 +79,13 @@ export default function SkusPage() {
   }
 
   const createMutation = useMutation({
-    mutationFn: (d: SkuFormData) => api.post<Sku>(`/skus/product/${productId}`, { ...d, price: normalizePrice(d.price) }),
+    mutationFn: (d: SkuFormData) => api.post<Sku>(`/skus/product/${productId}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
     onSuccess: () => { invalidate(); toast.success('SKU criado!'); setCreateOpen(false) },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
   const updateMutation = useMutation({
-    mutationFn: (d: SkuFormData) => api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: normalizePrice(d.price) }),
+    mutationFn: (d: SkuFormData) => api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
     onSuccess: () => { invalidate(); toast.success('SKU atualizado!'); setEditSku(null) },
     onError: (e: ApiError) => toast.error(e.message),
   })
