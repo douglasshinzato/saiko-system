@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ScanBarcode, Search, X, Package, Tag, DollarSign, AlertCircle } from 'lucide-react'
+import { ScanBarcode, Search, X, Package, Tag, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
 import { type LookupResult, formatPrice } from '@/types/api'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
@@ -154,7 +154,6 @@ export default function ScannerPage() {
                   <span>{result.sku.description}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-primary shrink-0" />
                   <span className="text-2xl font-bold tracking-tight text-primary">
                     {formatPrice(result.sku.price)}
                   </span>
