@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { queryClient } from '@/lib/queryClient'
 import { router } from '@/routes'
 import './index.css'
+import 'virtual:pwa-register'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
