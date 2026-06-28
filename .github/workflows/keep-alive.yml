@@ -1,0 +1,19 @@
+name: Keep-Alive Cron
+
+on:
+  schedule:
+    # A cada 4 minutos (*/4)
+    # Entre as 11h e 21h UTC (08h as 18h BRT)
+    # De segunda a sábado (1-6)
+    - cron: '*/4 11-21 * * 1-6'
+  workflow_dispatch: # Permite rodar manualmente
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping API Health Endpoint
+        run: |
+          # A URL do Render deve ser configurada nos secrets do repositório
+          # ou você pode fazer hardcode se o repositório for privado
+          curl -f -s ${{ secrets.API_URL }}/health || echo "Failed to ping health endpoint"
