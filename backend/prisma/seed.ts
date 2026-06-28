@@ -1,8 +1,17 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+if (fs.existsSync(path.join(process.cwd(), '.env'))) {
+  process.loadEnvFile()
+}
+
 import bcrypt from 'bcryptjs'
 import pkg from '@prisma/client'
 const { PrismaClient } = pkg
+import { PrismaNeon } from '@prisma/adapter-neon'
 
-const prisma = new PrismaClient()
+const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL! })
+const prisma = new PrismaClient({ adapter })
 
 async function main() {
   const username = 'admin'
