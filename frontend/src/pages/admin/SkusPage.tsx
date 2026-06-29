@@ -103,13 +103,32 @@ export default function SkusPage() {
         <Link to="/admin/products">
           <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
         </Link>
-        <div>
-          {loadingProduct ? <Skeleton className="h-6 w-48" /> : (
-            <h1 className="text-2xl font-bold tracking-tight">
-              {product?.brand} — {product?.name}
-            </h1>
+        <div className="flex-1">
+          {loadingProduct ? (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-8 w-64" />
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {product?.category && (
+                  <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
+                    {product?.category}
+                  </Badge>
+                )}
+                {product?.brand && (
+                  <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
+                    Marca: {product?.brand}
+                  </Badge>
+                )}
+              </div>
+              <h1 className="text-2xl font-bold tracking-tight leading-tight">
+                {product?.name}
+              </h1>
+              <p className="text-sm text-muted-foreground font-medium mt-1">SKUs e grupos de preço</p>
+            </div>
           )}
-          <p className="text-sm text-muted-foreground">SKUs e grupos de preço</p>
         </div>
         <div className="flex-1" />
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
