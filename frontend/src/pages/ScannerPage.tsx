@@ -139,26 +139,42 @@ export default function ScannerPage() {
           )}
 
           {result && (
-            <Card className="border-primary/30 bg-primary/5 shadow-md">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-lg leading-snug">
-                    {result.sku.product.brand} — {result.sku.product.name}
-                  </CardTitle>
-                  <Badge variant="secondary">{result.sku.product.category}</Badge>
+            <Card className="bg-card/50 p-5 space-y-4 shadow-md border-primary/30">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {result.sku.product.category && (
+                    <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
+                      {result.sku.product.category}
+                    </Badge>
+                  )}
+                  {result.sku.product.brand && (
+                    <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
+                      Marca: {result.sku.product.brand}
+                    </Badge>
+                  )}
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Tag className="h-4 w-4 shrink-0" />
-                  <span>{result.sku.description}</span>
+                <h3 className="text-xl font-bold mt-2 leading-tight">
+                  {result.sku.product.name}
+                </h3>
+                {result.sku.sku && (
+                  <p className="text-xs text-muted-foreground font-medium mt-1">SKU: {result.sku.sku}</p>
+                )}
+              </div>
+
+              {result.sku.description && (
+                <div className="border-t border-border/80 pt-3">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {result.sku.description}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold tracking-tight text-primary">
-                    {formatPrice(result.sku.price)}
-                  </span>
-                </div>
-              </CardContent>
+              )}
+
+              <div className="border-t border-border/80 pt-3 flex items-center justify-between">
+                <span className="text-sm font-medium text-muted-foreground">Preço</span>
+                <span className="text-3xl font-extrabold tracking-tight text-primary">
+                  {formatPrice(result.sku.price)}
+                </span>
+              </div>
             </Card>
           )}
         </div>
