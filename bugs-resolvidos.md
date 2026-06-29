@@ -50,3 +50,33 @@ Durante o desenvolvimento do MVP, esbarramos em alguns erros interessantes — p
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   ```
+
+## 8. Tela Branca no Frontend em recarregamentos (Netlify SPA)
+- **Sintoma:** Ao acessar diretamente uma rota (ex: `/admin/products`) ou ao dar refresh na página após o deploy, o Netlify exibia uma tela branca ou Erro 404.
+- **Causa:** Como o frontend é uma Single Page Application (React Router), todas as rotas virtuais devem ser redirecionadas para o `index.html`. O Netlify não sabe disso por padrão.
+- **Solução:** Criado o arquivo `netlify.toml` na raiz do projeto contendo a regra mágica de `[[redirects]]` com `from = "/*"` para `to = "/index.html"`, resolvendo permanentemente o problema de roteamento.
+
+## 9. Leitor de Câmera não abrindo no modal de Cadastro
+- **Sintoma:** Ao clicar no botão "Usar Câmera" para adicionar um código de barras, nada acontecia (falha silenciosa).
+- **Causa:** O container da câmera (`div id="html5-qr-reader"`) estava com a classe CSS `hidden` enquanto inativo. A biblioteca `html5-qrcode` exige que a `div` esteja visível no DOM no momento da inicialização para conseguir calcular as dimensões do vídeo. Com `display: none`, a inicialização falhava.
+- **Solução:** Removida a classe condicional `hidden`, mantendo o container sempre com display block, porém com altura zero até a câmera ligar.
+
+## 10. Erro 404 ao listar Códigos de Barras
+- **Sintoma:** Após cadastrar um código de barras com sucesso, ele não aparecia na lista. O DevTools do navegador acusava erros `GET 404` para as rotas `/barcodes/sku/:id` e `/skus/:id`.
+- **Causa:** As rotas para criar os itens existiam (`POST`), mas as rotas para ler os itens de um SKU específico e listar seus códigos de barras nunca tinham sido criadas no Backend.
+- **Solução:** Implementadas as rotas faltantes (`app.get('/:id')` em `skus.ts` e `app.get('/sku/:skuId')` em `barcodes.ts`), ambas protegidas com `requireAuth`.
+
+## 11. PWA não oferecendo instalação no Android Chrome
+- **Sintoma:** O banner de "Adicionar à Tela Inicial" / "Instalar App" não aparecia nos celulares Android.
+- **Causa:** O Lighthouse PWA Installability Check apontava falta de tags essenciais (`theme-color`, `apple-touch-icon`, `link rel="manifest"`) no arquivo `index.html`. Além disso, o arquivo de manifesto gerado pelo Vite não especificava o `start_url` e nenhum ícone estava marcado com a propriedade `purpose: 'any maskable'` exigida pelo Chrome Android moderno.
+- **Solução:** As meta tags faltantes foram injetadas manualmente no `index.html` e a configuração do `vite-plugin-pwa` foi expandida no `vite.config.ts` para atender aos rigorosos critérios do SO.
+
+## 12. Crash "undefined" na tela principal do Scanner
+- **Sintoma:** Ao escanear o código com sucesso, o React crashava com o erro `can't access property "brand", result.sku.product is undefined`.
+- **Causa:** Inconsistência de contrato de API. O Frontend esperava que o objeto `product` viesse aninhado dentro de `sku` (`result.sku.product`), mas a rota do Backend (`GET /lookup/:barcode`) os devolvia de forma separada/paralela na resposta.
+- **Solução:** O formato do JSON na resposta da rota `lookup.ts` do backend foi ajustado para aninhar a chave `product` dentro de `sku`, fazendo um "match" perfeito com a interface `LookupResult` do Frontend.
+
+## 13. Conflito de margens no cabeçalho (Tailwind CSS)
+- **Sintoma:** O espaçamento (margin) entre o Título e o Subtítulo da página de gerenciamento de SKUs estava excessivamente distante e estranho.
+- **Causa:** Conflito de especificidade do Tailwind CSS. O container pai usava `space-y-2` (que adiciona `8px` de topo usando um seletor pseudo-irmão super forte), enquanto o subtítulo possuía um `mt-1` (`4px`) manual. A regra mais forte venceu e empurrou tudo.
+- **Solução:** Removida a classe `space-y-2` do container principal e aplicadas margens explícitas e curtas (`mb-1.5` e `mt-0.5`) diretamente nos elementos, garantindo um layout justinho.
