@@ -1,12 +1,12 @@
 import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ScanBarcode, Search, X, Package, Tag, AlertCircle } from 'lucide-react'
+import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
 import { type LookupResult, formatPrice } from '@/types/api'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -153,20 +153,20 @@ export default function ScannerPage() {
                     </Badge>
                   )}
                 </div>
-                <h3 className="text-xl font-bold mt-2 leading-tight">
+                <CardTitle className="text-xl font-bold mt-2 leading-tight">
                   {result.sku.product.name}
-                </h3>
+                </CardTitle>
                 {result.sku.sku && (
                   <p className="text-xs text-muted-foreground font-medium mt-1">SKU: {result.sku.sku}</p>
                 )}
               </div>
 
               {result.sku.description && (
-                <div className="border-t border-border/80 pt-3">
+                <CardDescription className="border-t border-border/80 pt-3">
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     {result.sku.description}
                   </p>
-                </div>
+                </CardDescription>
               )}
 
               <div className="border-t border-border/80 pt-3 flex items-center justify-between">
