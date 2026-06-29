@@ -110,8 +110,8 @@ export default function SkusPage() {
               <Skeleton className="h-8 w-64" />
             </div>
           ) : (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap mb-1.5">
                 {product?.category && (
                   <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
                     {product?.category}
@@ -126,7 +126,7 @@ export default function SkusPage() {
               <h1 className="text-2xl font-bold tracking-tight leading-tight">
                 {product?.name}
               </h1>
-              <p className="text-sm text-muted-foreground font-medium mt-1">SKUs e grupos de preço</p>
+              <p className="text-sm text-muted-foreground font-medium mt-0.5">SKUs e grupos de preço</p>
             </div>
           )}
         </div>
