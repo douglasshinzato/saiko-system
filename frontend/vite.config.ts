@@ -13,10 +13,10 @@ export default defineConfig({
     basicSsl(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+      includeAssets: ['favicon.png', 'favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
       manifest: {
         name: 'Saiko System',
-        short_name: 'Saiko',
+        short_name: 'Saiko System',
         description: 'Consulta de preços por código de barras',
         theme_color: '#ffffff',
         background_color: '#ffffff',
