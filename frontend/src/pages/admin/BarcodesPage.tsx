@@ -100,11 +100,16 @@ export default function BarcodesPage() {
                   )}
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">
-                  {sku?.product?.name || 'SKU ' + sku?.sku}
+                  {sku?.product?.name || 'Produto sem nome'}
                 </h1>
-                <p className="text-sm text-muted-foreground font-medium mt-0.5">
-                  Códigos de barras — <span className="font-mono text-xs">{sku?.sku}</span> ({sku?.description})
-                </p>
+                <div className="flex flex-col mt-1 gap-0.5">
+                  <p className="font-mono text-sm font-medium text-foreground">
+                    {sku?.sku}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {sku?.description}
+                  </p>
+                </div>
               </div>
             )}
           </div>
