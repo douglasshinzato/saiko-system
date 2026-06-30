@@ -31,6 +31,7 @@ skuId
 
 # Abreviações comuns em código
 aleatoria
+crashava
 datasource
 dto
 middleware
