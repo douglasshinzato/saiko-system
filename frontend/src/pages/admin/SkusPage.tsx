@@ -99,41 +99,42 @@ export default function SkusPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to="/admin/products">
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
-        </Link>
-        <div className="flex-1">
-          {loadingProduct ? (
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-8 w-64" />
-            </div>
-          ) : (
-            <div>
-              <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                {product?.category && (
-                  <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
-                    {product?.category}
-                  </Badge>
-                )}
-                {product?.brand && (
-                  <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
-                    Marca: {product?.brand}
-                  </Badge>
-                )}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <Link to="/admin/products" className="mt-1">
+            <Button variant="ghost" size="icon" className="shrink-0"><ArrowLeft className="h-4 w-4" /></Button>
+          </Link>
+          <div>
+            {loadingProduct ? (
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-8 w-64" />
               </div>
-              <h1 className="text-2xl font-bold tracking-tight leading-tight">
-                {product?.name}
-              </h1>
-              <p className="text-sm text-muted-foreground font-medium mt-0.5">SKUs e grupos de preço</p>
-            </div>
-          )}
+            ) : (
+              <div>
+                <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                  {product?.category && (
+                    <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
+                      {product?.category}
+                    </Badge>
+                  )}
+                  {product?.brand && (
+                    <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
+                      Marca: {product?.brand}
+                    </Badge>
+                  )}
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight leading-tight">
+                  {product?.name}
+                </h1>
+                <p className="text-sm text-muted-foreground font-medium mt-0.5">SKUs e grupos de preço</p>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="flex-1" />
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button id="btn-new-sku" className="gap-2"><Plus className="h-4 w-4" /> Novo SKU</Button>
+            <Button id="btn-new-sku" className="w-full sm:w-auto gap-2"><Plus className="h-4 w-4" /> Novo SKU</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>Novo SKU</DialogTitle></DialogHeader>

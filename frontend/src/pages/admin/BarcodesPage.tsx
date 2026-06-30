@@ -74,19 +74,27 @@ export default function BarcodesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to={backProductId ? `/admin/products/${backProductId}/skus` : '/admin/products'}>
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
-        </Link>
-        <div>
-          {loadingSku ? <Skeleton className="h-6 w-48" /> : (
-            <h1 className="text-2xl font-bold tracking-tight">
-              Códigos — <span className="font-mono text-lg">{sku?.sku}</span>
-            </h1>
-          )}
-          <p className="text-sm text-muted-foreground">{sku?.description}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <Link to={backProductId ? `/admin/products/${backProductId}/skus` : '/admin/products'} className="mt-1">
+            <Button variant="ghost" size="icon" className="shrink-0"><ArrowLeft className="h-4 w-4" /></Button>
+          </Link>
+          <div>
+            {loadingSku ? (
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-8 w-64" />
+              </div>
+            ) : (
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight leading-tight">
+                  Códigos — <span className="font-mono text-lg">{sku?.sku}</span>
+                </h1>
+                <p className="text-sm text-muted-foreground font-medium mt-0.5">{sku?.description}</p>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="flex-1" />
           <Dialog open={createOpen} onOpenChange={(o) => { 
             setCreateOpen(o)
             if (!o) {
@@ -95,7 +103,7 @@ export default function BarcodesPage() {
             }
           }}>
             <DialogTrigger asChild>
-              <Button id="btn-new-barcode" className="gap-2"><Plus className="h-4 w-4" /> Novo Código</Button>
+              <Button id="btn-new-barcode" className="w-full sm:w-auto gap-2"><Plus className="h-4 w-4" /> Novo Código</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Adicionar Código de Barras</DialogTitle></DialogHeader>
