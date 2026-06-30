@@ -31,7 +31,7 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const sku = await prisma.sku.findUnique({
         where: { id: request.params.id },
-        include: { barcodes: true },
+        include: { barcodes: true, product: true },
       })
       if (!sku) return reply.status(404).send({ message: 'SKU não encontrado.' })
       return reply.send(sku)

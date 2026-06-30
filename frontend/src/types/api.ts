@@ -15,6 +15,7 @@ export interface Sku {
   description: string
   price: string // Prisma Decimal serializa como string
   barcodes?: Barcode[]
+  product?: Product
   createdAt: string
   updatedAt: string
 }

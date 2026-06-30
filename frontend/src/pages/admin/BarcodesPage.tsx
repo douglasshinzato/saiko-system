@@ -87,10 +87,24 @@ export default function BarcodesPage() {
               </div>
             ) : (
               <div>
+                <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                  {sku?.product?.category && (
+                    <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
+                      {sku.product.category}
+                    </Badge>
+                  )}
+                  {sku?.product?.brand && (
+                    <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
+                      Marca: {sku.product.brand}
+                    </Badge>
+                  )}
+                </div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">
-                  Códigos — <span className="font-mono text-lg">{sku?.sku}</span>
+                  {sku?.product?.name || 'SKU ' + sku?.sku}
                 </h1>
-                <p className="text-sm text-muted-foreground font-medium mt-0.5">{sku?.description}</p>
+                <p className="text-sm text-muted-foreground font-medium mt-0.5">
+                  Códigos de barras — <span className="font-mono text-xs">{sku?.sku}</span> ({sku?.description})
+                </p>
               </div>
             )}
           </div>
