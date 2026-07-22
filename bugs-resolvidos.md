@@ -85,3 +85,13 @@ Durante o desenvolvimento do MVP, esbarramos em alguns erros interessantes — p
 - **Sintoma:** Ao tentar excluir um código de barras, SKU ou Produto pela interface, a requisição falhava com o erro `Body cannot be empty when content-type is set to 'application/json'`.
 - **Causa:** O Fastify tenta processar o payload se a requisição indicar `Content-Type: application/json`. Como o cliente `fetch` no frontend estava forçando esse cabeçalho para todas as requisições, o Fastify reclamava quando a requisição não tinha corpo (ex: `DELETE` ou `GET`).
 - **Solução:** O wrapper da API (`frontend/src/lib/api.ts`) foi alterado para injetar o `Content-Type` de forma condicional, apenas quando um `body` realmente existir na chamada.
+
+## 15. Falta de validação de SKU duplicado
+- **Sintoma:** O sistema permitia cadastrar o mesmo código de SKU (ex: `CALCA-FLEX-NORMAL`) várias vezes para o mesmo produto, sem retornar erro, causando duplicidade.
+- **Causa:** Não havia checagem no backend (`POST` e `PUT`) para verificar se o SKU já existia vinculado àquele `productId` antes de inserir ou atualizar no banco de dados.
+- **Solução:** Adicionada uma consulta `prisma.sku.findFirst` nas rotas de criação e edição (`backend/src/routes/skus.ts`). Caso já exista, a API retorna `409 Conflict` com uma mensagem amigável para o usuário.
+
+## 16. Erro de Chave Estrangeira ao excluir SKU
+- **Sintoma:** Ao tentar deletar um SKU que continha códigos de barras vinculados, ocorria um erro de *Foreign Key Constraint* (Violação de Chave Estrangeira) e a exclusão falhava.
+- **Causa:** O banco de dados (por segurança) impede a exclusão de um registro (SKU) se houverem outros (Barcodes) que dependem dele, e o código estava tentando excluir apenas o SKU.
+- **Solução:** Atualizada a transação do banco na rota `DELETE /:id` em `backend/src/routes/skus.ts`. Agora, chamamos `tx.barcode.deleteMany` para excluir os códigos de barras associados primeiro, e somente depois excluímos o SKU (e, quando for o caso, o produto pai).
