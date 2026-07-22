@@ -80,3 +80,8 @@ Durante o desenvolvimento do MVP, esbarramos em alguns erros interessantes — p
 - **Sintoma:** O espaçamento (margin) entre o Título e o Subtítulo da página de gerenciamento de SKUs estava excessivamente distante e estranho.
 - **Causa:** Conflito de especificidade do Tailwind CSS. O container pai usava `space-y-2` (que adiciona `8px` de topo usando um seletor pseudo-irmão super forte), enquanto o subtítulo possuía um `mt-1` (`4px`) manual. A regra mais forte venceu e empurrou tudo.
 - **Solução:** Removida a classe `space-y-2` do container principal e aplicadas margens explícitas e curtas (`mb-1.5` e `mt-0.5`) diretamente nos elementos, garantindo um layout justinho.
+
+## 14. Erro de Body Vazio em requisições DELETE (Fastify)
+- **Sintoma:** Ao tentar excluir um código de barras, SKU ou Produto pela interface, a requisição falhava com o erro `Body cannot be empty when content-type is set to 'application/json'`.
+- **Causa:** O Fastify tenta processar o payload se a requisição indicar `Content-Type: application/json`. Como o cliente `fetch` no frontend estava forçando esse cabeçalho para todas as requisições, o Fastify reclamava quando a requisição não tinha corpo (ex: `DELETE` ou `GET`).
+- **Solução:** O wrapper da API (`frontend/src/lib/api.ts`) foi alterado para injetar o `Content-Type` de forma condicional, apenas quando um `body` realmente existir na chamada.
