@@ -12,8 +12,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const { skipAuth = false, ...fetchOptions } = options
 
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
     ...(fetchOptions.headers as Record<string, string>),
+  }
+
+  if (fetchOptions.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json'
   }
 
   if (!skipAuth) {
