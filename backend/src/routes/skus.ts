@@ -47,6 +47,15 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const { productId } = request.params
+      
+      const existingSku = await prisma.sku.findFirst({
+        where: { productId, sku: request.body.sku }
+      })
+      
+      if (existingSku) {
+        return reply.status(409).send({ message: 'Já existe um SKU com este código neste produto.' })
+      }
+
       const sku = await prisma.sku.create({
         data: { ...request.body, productId },
         include: { barcodes: true },
@@ -60,6 +69,21 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     { schema: { params: skuParamsSchema, body: updateSkuSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
+      const currentSku = await prisma.sku.findUnique({
+        where: { id: request.params.id }
+      })
+
+      if (!currentSku) return reply.status(404).send({ message: 'SKU não encontrado.' })
+
+      if (request.body.sku && request.body.sku !== currentSku.sku) {
+        const existingSku = await prisma.sku.findFirst({
+          where: { productId: currentSku.productId, sku: request.body.sku }
+        })
+        if (existingSku) {
+          return reply.status(409).send({ message: 'Já existe um SKU com este código neste produto.' })
+        }
+      }
+
       const sku = await prisma.sku.update({
         where: { id: request.params.id },
         data: request.body,
@@ -87,6 +111,9 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
       })
 
       await prisma.$transaction(async (tx) => {
+        // Excluir os códigos de barras associados primeiro
+        await tx.barcode.deleteMany({ where: { skuId: id } })
+        
         await tx.sku.delete({ where: { id } })
 
         // ⚠️ Risco crítico: limpeza de órfão — exclui o produto pai se for o último SKU
