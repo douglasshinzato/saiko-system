@@ -95,3 +95,22 @@ Durante o desenvolvimento do MVP, esbarramos em alguns erros interessantes — p
 - **Sintoma:** Ao tentar deletar um SKU que continha códigos de barras vinculados, ocorria um erro de *Foreign Key Constraint* (Violação de Chave Estrangeira) e a exclusão falhava.
 - **Causa:** O banco de dados (por segurança) impede a exclusão de um registro (SKU) se houverem outros (Barcodes) que dependem dele, e o código estava tentando excluir apenas o SKU.
 - **Solução:** Atualizada a transação do banco na rota `DELETE /:id` em `backend/src/routes/skus.ts`. Agora, chamamos `tx.barcode.deleteMany` para excluir os códigos de barras associados primeiro, e somente depois excluímos o SKU (e, quando for o caso, o produto pai).
+
+## 17. Complexidade desnecessária no setup de adapters do Prisma
+- **Sintoma:** O arquivo `src/lib/prisma.ts` tinha uma função factory com branch logic baseada na URL (`isNeon`), dois adapters (`@prisma/adapter-neon` e `@prisma/adapter-pg`), um hack de `globalThis` para singleton, e duas dependências extras (`@neondatabase/serverless`, `@prisma/adapter-neon`).
+- **Causa:** A escolha inicial de usar o `@prisma/adapter-neon` (driver HTTP serverless da Neon) era desnecessária para o ambiente Render, que tem suporte a TCP normal. O adapter Neon serverless só é obrigatório em runtimes sem suporte a TCP (Vercel Edge, Cloudflare Workers).
+- **Solução:** Removidos `@prisma/adapter-neon` e `@neondatabase/serverless`. O `@prisma/adapter-pg` funciona tanto com o Docker Postgres local quanto com o Neon em produção via connection string com `sslmode=require`. O `prisma.ts` ficou com 6 linhas simples e sem branch logic.
+
+## 18. Erro `client password must be a string` — variáveis de ambiente não carregadas no momento certo (ESM)
+- **Sintoma:** Após simplificar o adapter (bug #17), o servidor subia mas qualquer query retornava 500 com `SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string`. O `DATABASE_URL` estava `undefined` em runtime.
+- **Causa:** Em ESM (`"type": "module"`), o motor JavaScript resolve e executa **todos os `import` estáticos antes de rodar qualquer linha do corpo do módulo**. O `server.ts` chamava `process.loadEnvFile()` no próprio corpo, mas todas as rotas (e com elas o `prisma.ts`) já tinham sido importadas e executadas antes disso — então o `PrismaPg` era instanciado com `DATABASE_URL = undefined`.
+- **Solução:** Extraída a lógica de carregamento de env para um módulo dedicado `src/env.ts`, que é o **primeiro** `import` do `server.ts`. Por ser o primeiro import, o Node executa `env.ts` inteiro (incluindo o `loadEnvFile()`) antes de processar qualquer outro módulo. Quando o `prisma.ts` é instanciado, `DATABASE_URL` já existe no `process.env`.
+  ```typescript
+  // src/env.ts
+  import { existsSync } from 'node:fs'
+  if (existsSync('.env')) process.loadEnvFile()
+
+  // src/server.ts — primeira linha
+  import './env.js'
+  ```
+  > **Nota:** o import usa extensão `.js` (não `.ts`) por convenção obrigatória do TypeScript ESM — o runtime Node só conhece `.js`, e tanto o `tsx` quanto o `tsup` resolvem `.js` para o arquivo `.ts` correspondente.
