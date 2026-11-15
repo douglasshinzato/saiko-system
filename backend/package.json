@@ -16,12 +16,13 @@
   "dependencies": {
     "@fastify/cors": "^11.2.0",
     "@fastify/jwt": "^10.1.0",
-    "@neondatabase/serverless": "^1.0.0",
-    "@prisma/adapter-neon": "^7.8.0",
+    "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.8.0",
+    "@types/pg": "^8.20.4",
     "bcryptjs": "^3.0.3",
     "fastify": "^5.8.5",
     "fastify-type-provider-zod": "^6.1.0",
+    "pg": "^8.22.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

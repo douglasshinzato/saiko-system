@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs'
-if (existsSync('.env')) process.loadEnvFile()
+import './env.js'
 
 import Fastify from 'fastify'
 import { fastifyJwt } from '@fastify/jwt'
