@@ -1,5 +1,5 @@
 {
-  "name": "saiko-system-v2",
+  "name": "saiko-system",
   "private": true,
   "description": "Monorepo — CSpell dictionaries (devDependency da raiz, usado pela extensão VS Code)",
   "devDependencies": {
