@@ -1,75 +1,113 @@
-# Sistema de Consulta de Produtos por Código de Barras
+# Saiko System
 
-Um sistema sob medida para lojas físicas (ex: equipamentos de pesca) permitindo que os funcionários consultem instantaneamente o preço e a descrição de produtos usando a câmera do celular como leitor de código de barras. 
+Aplicação web progressiva (PWA) para consulta rápida de preços por código de barras e gestão de catálogo de produtos em lojas físicas.
 
-## 🎯 Objetivo
+## Sobre o Projeto
 
-Eliminar a dependência da memória dos funcionários e de consultas em grupos de mensagens. Qualquer funcionário pode escanear o código de barras de um produto e obter as informações de preço e detalhes na hora.
+Projetado para eliminar a dependência de consultas manuais, anotações físicas e mensagens internas no atendimento de balcão. Com o **Saiko System**, qualquer membro da equipe pode escanear o código de barras de um produto pela câmera do celular e visualizar preço, descrição e variações em segundos.
 
-## ✨ Funcionalidades Principais (MVP)
+## Funcionalidades
 
-- **Leitor de Código de Barras:** Consulta rápida usando a câmera do dispositivo via `html5-qrcode`.
-- **Busca Manual:** Entrada de código manual caso a leitura pela câmera falhe.
-- **Controle de Acesso por Papéis (Roles):**
-  - **Administrador (`ADMIN`):** Acesso completo para cadastrar, editar, visualizar e remover produtos, SKUs e códigos de barras.
-  - **Colaborador (`COLABORADOR`):** Permissão restrita à consulta de preços via scanner ou entrada manual.
-- **PWA (Progressive Web App):** Instalável no celular para uma experiência similar a um app nativo, com carregamento rápido e atalho na tela inicial.
+- **Leitor de Código de Barras via Câmera:** leitura rápida no navegador usando `html5-qrcode`, com fallback para digitação manual.
+- **Gestão de Catálogo (Admin):** CRUD completo de Produtos, SKUs (grupos de preço) e Códigos de Barras.
+- **Controle de Acesso por Papéis (RBAC):**
+  - `ADMIN`: acesso completo ao scanner e ao gerenciamento de produtos, SKUs e códigos de barras.
+  - `COLABORADOR`: acesso restrito à consulta de preços via scanner ou busca manual.
+- **PWA Instalável:** suporte a instalação em dispositivos móveis e desktop (`vite-plugin-pwa`), além de alternância entre temas **Light**, **Dark** e **System**.
 
-## 🏗️ Arquitetura e Modelo de Dados
+## Arquitetura e Modelo de Dados
 
-O banco de dados (gerenciado com Prisma) segue a hierarquia:
-`Product → Sku → Barcode`
+O domínio foi modelado no Prisma com uma hierarquia de três níveis:
 
-- **Produto:** Informações gerais (Marca, Nome, Categoria).
-- **SKU (Grupo de Preço):** Variações e preços do produto (ex: tamanhos P ao GG). Um produto pode ter vários SKUs.
-- **Código de Barras:** Os códigos escaneáveis. Um SKU pode ter múltiplos códigos associados, mas cada código de barras é **único** e aponta para um único SKU, evitando ambiguidades.
+```text
+Product ──< Sku ──< Barcode
+```
 
-*(Nota: a exclusão de todos os SKUs de um Produto causará a exclusão automática do Produto pai).*
+- **Product:** dados gerais do item (`brand`, `name`, `category`).
+- **Sku:** variações e grupos de preço vinculados a um produto (`sku`, `description`, `price`), com validação de unicidade por produto.
+- **Barcode:** códigos escaneáveis vinculados a um SKU. Cada código possui constraint `@unique`, garantindo que uma leitura aponte para um único SKU sem ambiguidade.
 
-## 💻 Tecnologias Utilizadas
+> **Integridade transacional:** a exclusão de um SKU remove seus códigos de barras vinculados e, caso seja o último SKU do produto, remove automaticamente o produto pai dentro da mesma transação (`prisma.$transaction`).
+
+### Estrutura do Repositório
+
+```text
+.
+├── backend/            # API REST (Fastify + Prisma + Zod + JWT)
+├── frontend/           # SPA/PWA (React + Vite + Tailwind CSS + shadcn/ui)
+├── docker-compose.yml  # PostgreSQL local para desenvolvimento
+├── AGENTS.md           # Diretrizes arquiteturais e convenções do projeto
+└── bugs-resolvidos.md  # Registro técnico de troubleshooting e decisões
+```
+
+## Stack Tecnológica
 
 ### Frontend
-- **Framework:** React com TypeScript e Vite.
-- **Gerenciamento de Estado:** TanStack Query para requisições eficientes.
-- **Estilização:** TailwindCSS + componentes do [shadcn/ui](https://ui.shadcn.com/). Suporte a Tema Claro, Escuro e Sistema.
-- **Formulários e Validação:** React Hook Form + Zod.
-- **PWA:** `vite-plugin-pwa`.
+- **Core:** React 19, TypeScript 6, Vite 8, React Router 7
+- **Estado e Validação:** TanStack Query 5, React Hook Form, Zod 4
+- **UI e Estilização:** Tailwind CSS 4, [shadcn/ui](https://ui.shadcn.com/), Lucide Icons, Sonner, `next-themes`
+- **Câmera e PWA:** `html5-qrcode`, `vite-plugin-pwa`, `@vite/plugin-basic-ssl`
+- **Lint:** `oxlint`
 
 ### Backend
-- **Framework:** Node.js (LTS atual) e Fastify.
-- **ORM e Banco de Dados:** Prisma conectando a um banco PostgreSQL (hospedado no Neon).
-- **Validação:** Zod integrado ao Fastify via `fastify-type-provider-zod`.
-- **Autenticação:** JWT salvo no localStorage (pronto para futura migração para Capacitor). A autorização baseada em *role* é estritamente garantida pelo backend.
+- **Runtime e HTTP:** Node.js (`22.21+` ou `24.10+`), TypeScript 6 (ESM), Fastify 5
+- **Validação Tipada:** Zod 4 integrado via `fastify-type-provider-zod`
+- **Banco de Dados e ORM:** PostgreSQL + Prisma 7 (`@prisma/adapter-pg`)
+- **Autenticação e Segurança:** `@fastify/jwt`, `bcryptjs`, `@fastify/cors`
+- **Build e Execução:** `tsup` e `tsx`
 
-## 🚀 Como Executar Localmente
+## Destaques de Engenharia
+
+- **Tipagem end-to-end nas rotas:** contratos de requisição e validação declarados com Zod via `fastify-type-provider-zod`.
+- **Autorização garantida no servidor:** a distinção entre `ADMIN` e `COLABORADOR` é validada em hooks do Fastify (`requireAuth` e `requireAdmin`) em todas as rotas protegidas.
+- **Zero dependência de `dotenv`:** carregamento nativo de variáveis de ambiente via `process.loadEnvFile()` isolado em `backend/src/env.ts` (respeitando a ordem de avaliação de módulos ESM).
+- **Documentação de troubleshooting:** decisões técnicas e soluções de problemas reais envolvendo Prisma 7, Node 22/24, TypeScript 6, Fastify 5 e PWA estão documentadas em [bugs-resolvidos.md](./bugs-resolvidos.md).
+
+## Como Executar Localmente
 
 ### Pré-requisitos
-- Node.js versão `22.21+` ou `24.10+` (exigido para o uso de `process.loadEnvFile()`).
-- PostgreSQL.
+- Node.js `22.21+` ou `24.10+`
+- Docker e Docker Compose (ou uma instância local do PostgreSQL)
 
-### Instalação
+### 1. Subir o banco de dados
 
-1. Clone o repositório.
-2. Instale as dependências executando na raiz ou dentro de `frontend`/`backend` conforme configurado.
-3. Configure suas variáveis de ambiente:
-   - Crie os arquivos `.env` no backend seguindo a estrutura padrão exigida, fornecendo a string de conexão do banco de dados e segredos do JWT. *(Nota: este projeto usa `process.loadEnvFile()` nativamente do Node.js, sem a dependência do pacote `dotenv`).*
+```bash
+docker compose up -d
+```
 
-4. Execute as migrations do banco de dados (no diretório backend):
-   ```bash
-   npx prisma migrate dev
-   ```
+### 2. Configurar e iniciar o Backend
 
-5. Inicialize os servidores:
-   - **Backend (Fastify):** execute o script de dev na pasta `backend`.
-   - **Frontend (Vite):** execute o script de dev na pasta `frontend`. *(Nota: o acesso local com câmera exige HTTPS via `@vite/plugin-basic-ssl`).*
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
 
-## 🌐 Deploy (Infraestrutura)
-- **Frontend:** [Netlify](https://www.netlify.com/) (Estático).
-- **Backend:** [Render](https://render.com/) (Web Service).
-- **Banco de Dados:** [Neon](https://neon.tech/) (Serverless Postgres com *scale-to-zero*).
+Preencha o `backend/.env` (para o banco Docker local, utilize `DATABASE_URL="postgresql://saiko_user:saiko_password@localhost:5432/saiko_db"` e defina um `JWT_SECRET`). Em seguida, execute as migrations, o seed e o servidor:
 
-## 📄 Regras e Diretrizes de Código
-Este projeto segue padrões rigorosos (descritos em detalhes em `AGENTS.md`):
-- Commits obrigatoriamente no padrão [Conventional Commits](https://www.conventionalcommits.org/).
-- Componentes visuais implementados via CLI do `shadcn/ui` (nunca do zero).
-- Arquitetura enxuta e focada na simplicidade ("Think Before Coding" / "Simplicity First" / "Surgical Changes").
+```bash
+npm run db:migrate:dev
+npm run db:seed
+npm run dev
+```
+
+### 3. Configurar e iniciar o Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+> **Nota:** o ambiente de desenvolvimento do frontend utiliza HTTPS local via `@vite/plugin-basic-ssl`, requisito dos navegadores para liberar o acesso à câmera em dispositivos móveis na rede local.
+
+## Infraestrutura de Produção
+
+- **Frontend:** Netlify (SPA/PWA estático com fallback de rotas configurado)
+- **Backend:** Render (Web Service Node.js)
+- **Banco de Dados:** Neon (PostgreSQL gerenciado)
+
+## Padrões e Diretrizes
+
+As convenções arquiteturais, regras de negócio e padrões de contribuição (incluindo [Conventional Commits](https://www.conventionalcommits.org/) e diretrizes de UI com `shadcn/ui`) estão descritas em [AGENTS.md](./AGENTS.md).
