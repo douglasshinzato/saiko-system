@@ -20,6 +20,7 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **Unicidade de SKU por produto:** não permitir o cadastro ou edição de dois SKUs com o mesmo código sob o mesmo `productId` (`409 Conflict`).
 - **Exclusão transacional e limpeza de órfãos:** ao excluir um SKU (`DELETE /skus/:id`), remover primeiro os códigos de barras vinculados e, caso seja o último SKU do produto, excluir também o produto pai dentro da mesma transação (`prisma.$transaction`).
 - **Controle de acesso (RBAC):** existem dois papéis (`ADMIN` e `COLABORADOR`). A validação de permissão é responsabilidade estrita do backend via hooks do Fastify (`requireAuth` e `requireAdmin`). Ocultar controles na interface é apenas UX e nunca substitui a verificação na API.
+- **Contas e sessões:** somente `ADMIN` cria, edita e exclui contas; qualquer usuário troca a própria senha em `PUT /auth/password`, informando a atual. O `requireAuth` confere o usuário no banco a cada requisição (papel atual e senha vigente), então trocar a senha ou excluir a conta encerra as sessões abertas. Um admin não pode excluir a si mesmo nem mudar o próprio papel (`409 Conflict`), o que garante que sempre reste um.
 
 ---
 

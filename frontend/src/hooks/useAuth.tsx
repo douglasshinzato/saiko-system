@@ -1,4 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { api, setUnauthorizedHandler } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
 
 interface JwtPayload {
@@ -12,6 +15,7 @@ interface AuthContextValue {
   token: string | null
   isAuthenticated: boolean
   isAdmin: boolean
+  isLoadingUser: boolean
   login: (token: string) => void
   logout: () => void
 }
@@ -20,8 +24,10 @@ const TOKEN_KEY = 'saiko-token'
 
 function parseToken(token: string): JwtPayload | null {
   try {
-    const payload = token.split('.')[1]
-    return JSON.parse(atob(payload)) as JwtPayload
+    // O payload é base64url com texto UTF-8; atob sozinho quebra nomes com acento
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+    return JSON.parse(new TextDecoder().decode(bytes)) as JwtPayload
   } catch {
     return null
   }
@@ -41,7 +47,7 @@ function loadFromStorage(): { token: string | null; user: JwtPayload | null } {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [{ token, user }, setAuth] = useState(loadFromStorage)
+  const [{ token, user: tokenUser }, setAuth] = useState(loadFromStorage)
 
   const login = useCallback((newToken: string) => {
     const newUser = parseToken(newToken)
@@ -56,16 +62,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuth({ token: null, user: null })
   }, [])
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      logout()
+      toast.error('Sua sessão expirou. Entre novamente.')
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [logout])
+
+  // O token guarda os dados do momento do login; nome e papel atuais vêm da API
+  const { data: currentUser, isLoading: isLoadingUser } = useQuery<JwtPayload>({
+    queryKey: ['me', token],
+    queryFn: () => api.get<JwtPayload>('/auth/me'),
+    enabled: !!token,
+    staleTime: 0,
+  })
+  const user = currentUser ?? tokenUser
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       token,
       isAuthenticated: !!user,
       isAdmin: user?.role === 'ADMIN',
+      isLoadingUser,
       login,
       logout,
     }),
-    [user, token, login, logout],
+    [user, token, isLoadingUser, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

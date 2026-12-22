@@ -1,27 +1,38 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ScanBarcode, Package, LogOut, User } from 'lucide-react'
+import { ScanBarcode, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { ThemeToggle } from './ThemeToggle'
-import { cn } from '@/lib/utils'
 
 const navLinks = [
   { to: '/scanner', label: 'Scanner', icon: ScanBarcode, adminOnly: false },
   { to: '/admin/products', label: 'Produtos', icon: Package, adminOnly: true },
+  { to: '/admin/users', label: 'Usuários', icon: Users, adminOnly: true },
 ]
 
 export function Header() {
   const { user, isAdmin, logout } = useAuth()
   const { pathname } = useLocation()
+  const [passwordOpen, setPasswordOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
+      <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4">
         {/* Logo */}
-        <Link to="/scanner" className="flex items-center gap-2 font-bold text-lg tracking-tight">
+        <Link to="/scanner" aria-label="Saiko" className="flex items-center gap-2 font-bold text-lg tracking-tight">
           <ScanBarcode className="h-5 w-5 text-primary" />
-          <span>Saiko</span>
+          <span className="hidden sm:inline">Saiko</span>
         </Link>
 
         <Separator orientation="vertical" className="h-5" />
@@ -51,10 +62,28 @@ export function Header() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
 
-          <div className={cn('flex items-center gap-1 text-sm text-muted-foreground')}>
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">{user?.name}</span>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                id="btn-account"
+                variant="ghost"
+                size="sm"
+                className="gap-1 font-normal text-muted-foreground"
+                aria-label="Minha conta"
+              >
+                <User className="h-4 w-4" />
+                <span className="hidden max-w-40 truncate sm:inline">{user?.name}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>{user?.name}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
+                <KeyRound className="mr-2 h-4 w-4" /> Alterar senha
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
           <Button
             variant="ghost"

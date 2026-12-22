@@ -5,6 +5,13 @@ function getToken(): string | null {
   return localStorage.getItem('saiko-token')
 }
 
+let onUnauthorized: (() => void) | null = null
+
+// Chamado quando a API recusa o token atual (expirado, senha trocada ou conta excluída)
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler
+}
+
 interface RequestOptions extends RequestInit {
   skipAuth?: boolean
 }
@@ -20,10 +27,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     headers['Content-Type'] = 'application/json'
   }
 
-  if (!skipAuth) {
-    const token = getToken()
-    if (token) headers['Authorization'] = `Bearer ${token}`
-  }
+  const token = skipAuth ? null : getToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
 
   const response = await fetch(`${API_URL}${path}`, {
     ...fetchOptions,
@@ -31,6 +36,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   })
 
   if (!response.ok) {
+    // Ignora respostas de um token que já foi substituído
+    if (response.status === 401 && token && token === getToken()) onUnauthorized?.()
+
     const error = await response.json().catch(() => ({ message: 'Erro desconhecido' }))
     throw new ApiError(response.status, error.message ?? 'Erro desconhecido')
   }

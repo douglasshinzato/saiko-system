@@ -43,6 +43,14 @@ export interface LookupResult {
   }
 }
 
+export interface User {
+  id: string
+  name: string
+  username: string
+  role: 'ADMIN' | 'COLABORADOR'
+  createdAt: string
+}
+
 export interface AuthResponse {
   token: string
 }
