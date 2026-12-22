@@ -4,11 +4,12 @@ import { useParams, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Pencil, Trash2, Barcode, ArrowLeft, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Barcode, ArrowLeft, ArrowUpDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import type { Product, Sku } from '@/types/api'
-import { formatPrice } from '@/types/api'
+import { formatPrice, formatSkuName } from '@/types/api'
+import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +17,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const skuSchema = z.object({
@@ -62,6 +64,7 @@ export default function SkusPage() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [editSku, setEditSku] = useState<Sku | null>(null)
+  const [sort, setSort] = useState<SkuSort>(loadSkuSort)
 
   const { data: product, isLoading: loadingProduct } = useQuery<Product>({
     queryKey: ['product', productId],
@@ -73,6 +76,15 @@ export default function SkusPage() {
     queryFn: () => api.get<Sku[]>(`/skus/product/${productId}`),
     enabled: !!productId,
   })
+
+  // Os cards exibem o nome do produto, então só aparecem quando os dois carregam
+  const isLoading = loadingProduct || loadingSkus
+  const sortedSkus = isLoading || !skus ? [] : sortSkus(skus, sort)
+
+  const handleSortChange = (value: string) => {
+    setSort(value as SkuSort)
+    saveSkuSort(value as SkuSort)
+  }
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['skus', productId] })
@@ -87,7 +99,12 @@ export default function SkusPage() {
 
   const updateMutation = useMutation({
     mutationFn: (d: SkuFormData) => api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
-    onSuccess: () => { invalidate(); toast.success('SKU atualizado!'); setEditSku(null) },
+    onSuccess: (sku) => {
+      invalidate()
+      queryClient.invalidateQueries({ queryKey: ['sku', sku.id] })
+      toast.success('SKU atualizado!')
+      setEditSku(null)
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -143,8 +160,27 @@ export default function SkusPage() {
         </Dialog>
       </div>
 
+      {sortedSkus.length > 0 && (
+        <div className="flex justify-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button id="btn-sort-skus" variant="outline" size="sm" className="gap-2">
+                <ArrowUpDown className="h-4 w-4" /> Ordenar: {SKU_SORT_LABELS[sort]}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={sort} onValueChange={handleSortChange}>
+                {Object.entries(SKU_SORT_LABELS).map(([value, label]) => (
+                  <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {loadingSkus && Array.from({ length: 3 }).map((_, i) => (
+        {isLoading && Array.from({ length: 3 }).map((_, i) => (
           <Card key={i}>
             <CardHeader className="pb-2">
               <Skeleton className="h-5 w-1/2" />
@@ -160,13 +196,13 @@ export default function SkusPage() {
             </CardContent>
           </Card>
         ))}
-        {skus?.map((sku) => (
+        {sortedSkus.map((sku) => (
           <Card key={sku.id} className="flex flex-col">
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between">
                 <div>
-                  <CardTitle className="font-mono text-base">{sku.sku}</CardTitle>
-                  <p className="text-sm text-muted-foreground mt-1">{sku.description}</p>
+                  <CardTitle className="text-base">{formatSkuName(product?.name ?? '', sku.description)}</CardTitle>
+                  <p className="font-mono text-sm text-muted-foreground mt-1">{sku.sku}</p>
                 </div>
               </div>
             </CardHeader>
@@ -208,8 +244,8 @@ export default function SkusPage() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        O SKU <strong>{sku.sku}</strong> e todos os seus códigos de barras serão excluídos.
-                        {skus.length === 1 && ' Como é o único SKU, o produto pai também será excluído.'}
+                        O SKU <strong>{formatSkuName(product?.name ?? '', sku.description)}</strong> ({sku.sku}) e todos os seus códigos de barras serão excluídos.
+                        {sortedSkus.length === 1 && ' Como é o único SKU, o produto pai também será excluído.'}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -225,7 +261,7 @@ export default function SkusPage() {
           </Card>
         ))}
       </div>
-      {!loadingSkus && skus?.length === 0 && (
+      {!isLoading && skus?.length === 0 && (
         <div className="py-12 text-center border rounded-lg border-dashed">
           <p className="text-muted-foreground">Nenhum SKU cadastrado ainda.</p>
         </div>

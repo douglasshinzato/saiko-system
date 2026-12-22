@@ -49,6 +49,11 @@ export interface AuthResponse {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+// Nome de exibição do SKU: nome do produto + descrição (ex.: "Chinu Sure #7")
+export function formatSkuName(productName: string, description: string): string {
+  return `${productName} ${description}`
+}
+
 export function formatPrice(price: string | number): string {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',

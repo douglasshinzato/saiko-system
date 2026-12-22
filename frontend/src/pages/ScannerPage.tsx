@@ -2,11 +2,11 @@ import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
-import { type LookupResult, formatPrice } from '@/types/api'
+import { type LookupResult, formatPrice, formatSkuName } from '@/types/api'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -37,6 +37,9 @@ export default function ScannerPage() {
     queryFn: () => api.get<LookupResult>(`/lookup/${scannedCode}`),
     enabled: !!scannedCode,
     retry: false,
+    // Cada consulta busca o preço atual, sem reaproveitar o resultado de um scan anterior
+    staleTime: 0,
+    gcTime: 0,
   })
 
   function handleManualSubmit(e: React.FormEvent) {
@@ -154,20 +157,12 @@ export default function ScannerPage() {
                   )}
                 </div>
                 <CardTitle className="text-xl font-bold mt-2 leading-tight">
-                  {result.sku.product.name}
+                  {formatSkuName(result.sku.product.name, result.sku.description)}
                 </CardTitle>
                 {result.sku.sku && (
                   <p className="text-xs text-muted-foreground font-medium mt-1">SKU: {result.sku.sku}</p>
                 )}
               </div>
-
-              {result.sku.description && (
-                <CardDescription className="border-t border-border/80 pt-3">
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {result.sku.description}
-                  </p>
-                </CardDescription>
-              )}
 
               <div className="border-t border-border/80 pt-3 flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">Preço</span>
