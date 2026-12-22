@@ -8,6 +8,7 @@ import { Plus, Trash2, ArrowLeft, Loader2, ScanBarcode, X, AlertCircle } from 'l
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import type { Barcode, Sku } from '@/types/api'
+import { formatSkuName } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,7 +42,11 @@ export default function BarcodesPage() {
     enabled: !!skuId,
   })
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['barcodes', skuId] })
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['barcodes', skuId] })
+    // Atualiza já a contagem de códigos da página de SKUs, que não está montada agora
+    queryClient.invalidateQueries({ queryKey: ['skus'], refetchType: 'all' })
+  }
 
   const {
     register,
@@ -100,16 +105,9 @@ export default function BarcodesPage() {
                   )}
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">
-                  {sku?.product?.name || 'Produto sem nome'}
+                  {sku?.product ? formatSkuName(sku.product.name, sku.description) : 'Produto sem nome'}
                 </h1>
-                <div className="flex flex-col mt-1 gap-0.5">
-                  <p className="font-mono text-sm font-medium text-foreground">
-                    {sku?.sku}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {sku?.description}
-                  </p>
-                </div>
+                <p className="font-mono text-sm text-muted-foreground mt-1">{sku?.sku}</p>
               </div>
             )}
           </div>

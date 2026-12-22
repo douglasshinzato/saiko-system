@@ -97,7 +97,13 @@ export default function ProductsPage() {
 
   const updateMutation = useMutation({
     mutationFn: (data: ProductFormData) => api.put<Product>(`/products/${editProduct!.id}`, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['products'] }); toast.success('Produto atualizado!'); setEditProduct(null) },
+    onSuccess: (product) => {
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['product', product.id] })
+      queryClient.invalidateQueries({ queryKey: ['sku'] }) // a página de códigos exibe os dados do produto
+      toast.success('Produto atualizado!')
+      setEditProduct(null)
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 

@@ -135,3 +135,8 @@ Registro dos principais problemas técnicos encontrados durante o desenvolviment
 - **Sintoma:** ao acessar o frontend pelo IP da rede local no celular (`https://<IP-local>:5173`) e tentar fazer login, a aplicação exibia `"Não foi possível conectar ao servidor."`.
 - **Causa:** sem `VITE_API_URL` definida, `frontend/src/lib/api.ts` usava `http://localhost:3000` como fallback — que no celular aponta para o próprio dispositivo, além de esbarrar em bloqueios de *Mixed Content* (`https` chamando `http`) e CORS ao usar IP da rede.
 - **Solução:** adicionado proxy `/api` em `frontend/vite.config.ts` (`server.proxy`) encaminhando para `http://localhost:3000`, e atualizado `frontend/src/lib/api.ts` para usar `'/api'` em desenvolvimento (`import.meta.env.DEV`) quando `VITE_API_URL` não estiver definida, preservando a prioridade de `VITE_API_URL` em produção.
+
+### 21. Contagem de códigos do SKU parada em 0 após adicionar um código
+- **Sintoma:** ao adicionar um código de barras e voltar para a página de SKUs, o SKU continuava com `0 códigos` até a página ser recarregada.
+- **Causa:** `BarcodesPage.tsx` invalidava apenas a query `['barcodes', skuId]`, mas a contagem vem de `['skus', productId]`, mantida em cache por 5 minutos (`staleTime` em `queryClient.ts`). O mesmo tipo de cache desatualizado afetava os cabeçalhos das páginas de SKUs e de códigos após edições, e o preço exibido no scanner.
+- **Solução:** a mutação de códigos também invalida `['skus']` (com `refetchType: 'all'`, pois a página de SKUs está desmontada nesse momento); a edição de produto invalida `['product', id]` e `['sku']`; a edição de SKU invalida `['sku', id]`; e a consulta do scanner deixou de usar cache (`staleTime: 0` e `gcTime: 0`).
