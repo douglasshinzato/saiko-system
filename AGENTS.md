@@ -33,6 +33,7 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **HTTP e Validação:** Fastify 5 + Zod 4 + `fastify-type-provider-zod`.
 - **Banco de dados:** Prisma 7 com `@prisma/adapter-pg` (compatível com PostgreSQL local e Neon em produção).
 - **Autenticação:** JWT (`@fastify/jwt`) com `role` no payload e senhas com hash via `bcryptjs`.
+- **Testes:** Vitest, em `backend/test/`. As rotas são testadas com `app.inject` sobre a API montada por `buildApp` (`src/app.ts`) e um PostgreSQL real, no banco `saiko_test`, esvaziado a cada teste.
 
 ### Frontend (`frontend/`)
 - **Core:** React 19, TypeScript 6, Vite 8, React Router 7.
@@ -80,6 +81,7 @@ docker compose up -d
 # Backend (em backend/)
 npm run dev
 npm run build
+npm test
 npm run db:migrate:dev
 npm run db:seed
 

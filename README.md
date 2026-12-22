@@ -103,6 +103,18 @@ npm run dev
 
 > **Nota:** o ambiente de desenvolvimento do frontend utiliza HTTPS local via `@vite/plugin-basic-ssl`, requisito dos navegadores para liberar o acesso à câmera em dispositivos móveis na rede local.
 
+## Testes
+
+Os testes do backend usam o PostgreSQL do Docker, em um banco separado (`saiko_test`), criado automaticamente e esvaziado a cada teste. O banco de desenvolvimento não é tocado.
+
+```bash
+docker compose up -d
+cd backend
+npm test
+```
+
+Para usar outro servidor, defina `TEST_DATABASE_URL`. O nome do banco precisa terminar em `_test`.
+
 ## Infraestrutura de Produção
 
 - **Frontend:** Netlify (SPA/PWA estático com fallback de rotas configurado)
