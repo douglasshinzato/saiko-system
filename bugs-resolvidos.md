@@ -125,3 +125,13 @@ Registro dos principais problemas técnicos encontrados durante o desenvolviment
 - **Sintoma:** o espaçamento vertical entre título e subtítulo na página de SKUs ficava inconsistente com o restante da interface.
 - **Causa:** o container pai aplicava `space-y-2` (seletor de filhos adjacentes com maior especificidade), sobrescrevendo o `mt-1` aplicado diretamente no subtítulo.
 - **Solução:** removida a classe `space-y-2` do container e aplicadas margens explícitas diretamente nos elementos (`mb-1.5` e `mt-0.5`).
+
+### 19. Bloqueio de CORS em HTTPS local mascarado como credenciais inválidas
+- **Sintoma:** ao tentar fazer login localmente, a tela exibia `"Usuário ou senha incorretos."` mesmo com credenciais válidas, enquanto o console do navegador registrava `CORS Allow Origin Not Matching Origin` (`Access-Control-Allow-Origin: http://localhost:5173`).
+- **Causa:** dois fatores combinados: (1) o frontend roda em HTTPS via `@vitejs/plugin-basic-ssl` (`https://localhost:5173`), mas `FRONTEND_URL` estava configurado como `http://localhost:5173`; (2) o bloco `catch` de `frontend/src/pages/LoginPage.tsx` tratava qualquer erro (incluindo falhas de CORS ou rede) como credenciais inválidas.
+- **Solução:** atualizado `FRONTEND_URL` em `backend/.env` e `backend/.env.example` para `https://localhost:5173` e ajustado `LoginPage.tsx` para diferenciar `ApiError` com status `401` (`Usuário ou senha incorretos.`), outros erros retornados pela API e falhas de conexão (`Não foi possível conectar ao servidor.`).
+
+### 20. Falha de conexão com a API ao testar pelo celular na rede local
+- **Sintoma:** ao acessar o frontend pelo IP da rede local no celular (`https://<IP-local>:5173`) e tentar fazer login, a aplicação exibia `"Não foi possível conectar ao servidor."`.
+- **Causa:** sem `VITE_API_URL` definida, `frontend/src/lib/api.ts` usava `http://localhost:3000` como fallback — que no celular aponta para o próprio dispositivo, além de esbarrar em bloqueios de *Mixed Content* (`https` chamando `http`) e CORS ao usar IP da rede.
+- **Solução:** adicionado proxy `/api` em `frontend/vite.config.ts` (`server.proxy`) encaminhando para `http://localhost:3000`, e atualizado `frontend/src/lib/api.ts` para usar `'/api'` em desenvolvimento (`import.meta.env.DEV`) quando `VITE_API_URL` não estiver definida, preservando a prioridade de `VITE_API_URL` em produção.
