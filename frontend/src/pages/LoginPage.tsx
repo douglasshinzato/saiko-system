@@ -5,7 +5,7 @@ import { ScanBarcode, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { type AuthResponse } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -34,8 +34,14 @@ export default function LoginPage() {
       const res = await api.post<AuthResponse>('/auth/login', data, { skipAuth: true })
       login(res.token)
       navigate('/scanner')
-    } catch {
-      toast.error('Usuário ou senha incorretos.')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        toast.error('Usuário ou senha incorretos.')
+      } else if (err instanceof ApiError) {
+        toast.error(err.message)
+      } else {
+        toast.error('Não foi possível conectar ao servidor.')
+      }
     }
   }
 
