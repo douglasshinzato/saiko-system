@@ -44,14 +44,31 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
       const { id } = request.params
       const { name, username, role, password } = request.body
 
-      const data: Record<string, unknown> = { name, username, role }
-      if (password) {
-        data.passwordHash = await bcrypt.hash(password, 12)
+      const currentUser = await prisma.user.findUnique({ where: { id } })
+      if (!currentUser) return reply.status(404).send({ message: 'Usuário não encontrado.' })
+
+      if (id === request.user.id) {
+        // Quem edita é sempre ADMIN, então isso também garante que reste ao menos um
+        if (role && role !== currentUser.role) {
+          return reply.status(409).send({ message: 'Você não pode alterar o seu próprio papel.' })
+        }
+        if (password) {
+          return reply.status(409).send({ message: 'Para trocar a sua senha, use a opção "Alterar senha".' })
+        }
       }
+
+      if (username && username !== currentUser.username) {
+        const existing = await prisma.user.findUnique({ where: { username } })
+        if (existing) {
+          return reply.status(409).send({ message: 'Username já está em uso.' })
+        }
+      }
+
+      const passwordHash = password ? await bcrypt.hash(password, 12) : undefined
 
       const user = await prisma.user.update({
         where: { id },
-        data,
+        data: { name, username, role, passwordHash },
         select: { id: true, name: true, username: true, role: true, createdAt: true },
       })
 
@@ -64,6 +81,14 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
     { schema: { params: userParamsSchema } },
     async (request, reply) => {
       const { id } = request.params
+
+      if (id === request.user.id) {
+        return reply.status(409).send({ message: 'Você não pode excluir a sua própria conta.' })
+      }
+
+      const user = await prisma.user.findUnique({ where: { id } })
+      if (!user) return reply.status(404).send({ message: 'Usuário não encontrado.' })
+
       await prisma.user.delete({ where: { id } })
       return reply.status(204).send()
     },

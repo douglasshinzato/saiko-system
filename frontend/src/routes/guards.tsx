@@ -8,8 +8,10 @@ export function ProtectedRoute() {
 }
 
 export function AdminRoute() {
-  const { isAuthenticated, isAdmin } = useAuth()
+  const { isAuthenticated, isAdmin, isLoadingUser } = useAuth()
   if (!isAuthenticated) return <Navigate to="/login" replace />
+  // O papel no token pode estar desatualizado; espera a API antes de redirecionar
+  if (!isAdmin && isLoadingUser) return null
   if (!isAdmin) return <Navigate to="/scanner" replace />
   return <Outlet />
 }

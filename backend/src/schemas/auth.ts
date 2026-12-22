@@ -1,8 +1,14 @@
 import { z } from 'zod'
+import { passwordSchema } from './user.js'
 
 export const loginSchema = z.object({
   username: z.string().min(1, 'Username obrigatório'),
   password: z.string().min(1, 'Senha obrigatória'),
+})
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Senha atual obrigatória'),
+  newPassword: passwordSchema,
 })
 
 export const jwtPayloadSchema = z.object({

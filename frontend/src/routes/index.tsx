@@ -9,6 +9,7 @@ const ScannerPage = lazy(() => import('../pages/ScannerPage'))
 const ProductsPage = lazy(() => import('../pages/admin/ProductsPage'))
 const SkusPage = lazy(() => import('../pages/admin/SkusPage'))
 const BarcodesPage = lazy(() => import('../pages/admin/BarcodesPage'))
+const UsersPage = lazy(() => import('../pages/admin/UsersPage'))
 
 function Loading() {
   return (
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
           { path: '/admin/products', element: withSuspense(ProductsPage) },
           { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
           { path: '/admin/skus/:skuId/barcodes', element: withSuspense(BarcodesPage) },
+          { path: '/admin/users', element: withSuspense(UsersPage) },
         ],
       },
     ],

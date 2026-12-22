@@ -6,9 +6,9 @@ export async function requireAdmin(
   reply: FastifyReply,
 ) {
   await requireAuth(request, reply)
+  if (reply.sent) return reply
 
-  const user = request.user as { role: string } | undefined
-  if (user?.role !== 'ADMIN') {
-    reply.status(403).send({ message: 'Acesso restrito a administradores.' })
+  if (request.user.role !== 'ADMIN') {
+    return reply.status(403).send({ message: 'Acesso restrito a administradores.' })
   }
 }
