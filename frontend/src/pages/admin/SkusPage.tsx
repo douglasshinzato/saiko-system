@@ -4,13 +4,14 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Pencil, Trash2, Barcode, ArrowLeft, ArrowUpDown, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Barcode, ArrowLeft, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
 import { formatPrice, formatSkuName } from '@/types/api'
 import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
+import { SortMenu } from '@/components/SortMenu'
 import { EditProductDialog } from '@/components/products/EditProductDialog'
 import { PriceHistoryDialog } from '@/components/skus/PriceHistoryDialog'
 import { Button } from '@/components/ui/button'
@@ -36,13 +37,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const skuSchema = z.object({
@@ -127,9 +121,9 @@ export default function SkusPage() {
   const isLoading = loadingProduct || loadingSkus
   const sortedSkus = isLoading || !skus ? [] : sortSkus(skus, sort)
 
-  const handleSortChange = (value: string) => {
-    setSort(value as SkuSort)
-    saveSkuSort(value as SkuSort)
+  const handleSortChange = (value: SkuSort) => {
+    setSort(value)
+    saveSkuSort(value)
   }
 
   const invalidate = () => {
@@ -248,24 +242,12 @@ export default function SkusPage() {
       </div>
 
       {sortedSkus.length > 0 && (
-        <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button id="btn-sort-skus" variant="outline" size="sm" className="gap-2">
-                <ArrowUpDown className="h-4 w-4" /> Ordenar: {SKU_SORT_LABELS[sort]}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup value={sort} onValueChange={handleSortChange}>
-                {Object.entries(SKU_SORT_LABELS).map(([value, label]) => (
-                  <DropdownMenuRadioItem key={value} value={value}>
-                    {label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <SortMenu
+          id="btn-sort-skus"
+          labels={SKU_SORT_LABELS}
+          value={sort}
+          onChange={handleSortChange}
+        />
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
