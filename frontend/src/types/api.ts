@@ -26,6 +26,14 @@ export interface Sku {
   updatedAt: string
 }
 
+export interface PriceChange {
+  id: string
+  oldPrice: string
+  newPrice: string
+  changedBy: string
+  createdAt: string
+}
+
 export interface Barcode {
   id: string
   skuId: string

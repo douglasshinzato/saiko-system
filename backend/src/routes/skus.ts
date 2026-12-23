@@ -38,6 +38,20 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
+  // GET — mudanças de preço de um SKU, da mais recente para a mais antiga (somente ADMIN)
+  app.get(
+    '/:id/price-history',
+    { schema: { params: skuParamsSchema }, onRequest: [requireAdmin] },
+    async (request, reply) => {
+      const changes = await prisma.priceChange.findMany({
+        where: { skuId: request.params.id },
+        select: { id: true, oldPrice: true, newPrice: true, changedBy: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+      })
+      return reply.send(changes)
+    },
+  )
+
   // POST — criar SKU em um produto (somente ADMIN)
   app.post(
     '/product/:productId',
@@ -91,10 +105,23 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
         }
       }
 
-      const sku = await prisma.sku.update({
-        where: { id: request.params.id },
-        data: request.body,
-        include: { barcodes: true },
+      const sku = await prisma.$transaction(async (tx) => {
+        const updated = await tx.sku.update({
+          where: { id: request.params.id },
+          data: request.body,
+          include: { barcodes: true },
+        })
+        if (!updated.price.equals(currentSku.price)) {
+          await tx.priceChange.create({
+            data: {
+              skuId: updated.id,
+              oldPrice: currentSku.price,
+              newPrice: updated.price,
+              changedBy: request.user.name,
+            },
+          })
+        }
+        return updated
       })
       return reply.send(sku)
     },

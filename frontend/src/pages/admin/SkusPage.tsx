@@ -12,6 +12,7 @@ import type { Product, Sku } from '@/types/api'
 import { formatPrice, formatSkuName } from '@/types/api'
 import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
 import { EditProductDialog } from '@/components/products/EditProductDialog'
+import { PriceHistoryDialog } from '@/components/skus/PriceHistoryDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -318,6 +319,10 @@ export default function SkusPage() {
                 </Link>
                 {isAdmin && (
                   <>
+                    <PriceHistoryDialog
+                      sku={sku}
+                      name={formatSkuName(product?.name ?? '', sku.description)}
+                    />
                     <Dialog
                       open={editSku?.id === sku.id}
                       onOpenChange={(o) => !o && setEditSku(null)}

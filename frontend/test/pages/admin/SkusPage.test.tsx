@@ -169,6 +169,33 @@ describe('exclusão', () => {
   })
 })
 
+describe('histórico de preço', () => {
+  it('mostra os preços, a data e quem alterou', async () => {
+    openPage([seven], {
+      'GET /skus/s1/price-history': () =>
+        json([
+          {
+            id: 'c1',
+            oldPrice: '25',
+            newPrice: '29.9',
+            changedBy: 'Conceição',
+            createdAt: '2026-01-15T12:00:00.000Z',
+          },
+        ]),
+    })
+    await clickButton('Histórico de preço de CS-7')
+    await screen.findByText(/R\$\s25,00/)
+    screen.getByText(/15\/01\/2026.*Conceição/)
+    screen.getByText(/Chinu Sure #7 · preço atual R\$\s29,90/)
+  })
+
+  it('avisa quando o preço nunca mudou', async () => {
+    openPage([seven], { 'GET /skus/s1/price-history': () => json([]) })
+    await clickButton('Histórico de preço de CS-7')
+    await screen.findByText('Nenhuma mudança de preço registrada.')
+  })
+})
+
 it('edita o produto sem sair da página', async () => {
   let current = product()
   const update = vi.fn(() => {
@@ -194,5 +221,5 @@ it('colaborador vê preços e ordena, sem criar, editar ou excluir', async () =>
   await screen.findByText(/R\$\s29,90/)
   screen.getByRole('button', { name: /Ordenar/ })
   screen.getByRole('link', { name: 'Códigos' })
-  expect(screen.queryByRole('button', { name: /Novo|Editar|Excluir/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Novo|Editar|Excluir|Histórico/ })).toBeNull()
 })
