@@ -70,7 +70,10 @@ describe('erros', () => {
     ['sem mensagem', () => json({}, 502)],
   ])('usa uma mensagem padrão em respostas %s', async (_case, response) => {
     fetchMock.mockResolvedValue(response())
-    await expect(api.get('/products')).rejects.toMatchObject({ status: 502, message: 'Erro desconhecido' })
+    await expect(api.get('/products')).rejects.toMatchObject({
+      status: 502,
+      message: 'Erro desconhecido',
+    })
   })
 
   it('repassa a falha de conexão sem transformá-la em ApiError', async () => {
@@ -98,7 +101,9 @@ describe('sessão encerrada', () => {
   it('não avisa em senha errada no login', async () => {
     localStorage.setItem('saiko-token', 'abc')
     fetchMock.mockResolvedValue(json({ message: 'Credenciais inválidas.' }, 401))
-    await expect(api.post('/auth/login', {}, { skipAuth: true })).rejects.toMatchObject({ status: 401 })
+    await expect(api.post('/auth/login', {}, { skipAuth: true })).rejects.toMatchObject({
+      status: 401,
+    })
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 

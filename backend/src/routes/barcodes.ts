@@ -18,7 +18,7 @@ export const barcodeRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const barcodes = await prisma.barcode.findMany({
         where: { skuId: request.params.skuId },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'desc' },
       })
       return reply.send(barcodes)
     },
@@ -45,10 +45,7 @@ export const barcodeRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.status(201).send(created)
       } catch (err) {
         // ⚠️ Risco crítico: constraint única — retornar 409 amigável, não erro bruto do banco
-        if (
-          err instanceof Prisma.PrismaClientKnownRequestError &&
-          err.code === 'P2002'
-        ) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
           return reply.status(409).send({
             message: `O código de barras "${barcode}" já está cadastrado em outro SKU.`,
           })

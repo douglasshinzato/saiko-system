@@ -33,9 +33,11 @@ async function open(path: string, currentUser?: TestUser) {
     </QueryClientProvider>,
   )
 }
-const expectPath = (path: string) => waitFor(() => expect(router.state.location.pathname).toBe(path))
+const expectPath = (path: string) =>
+  waitFor(() => expect(router.state.location.pathname).toBe(path))
 // Espera a resposta de /auth/me, porque é ela que decide o redirecionamento
-const waitForUser = () => waitFor(() => expect(queryClient.isFetching({ queryKey: ['me'] })).toBe(0))
+const waitForUser = () =>
+  waitFor(() => expect(queryClient.isFetching({ queryKey: ['me'] })).toBe(0))
 
 describe('sem login', () => {
   it.each(['/', '/scanner', '/nao-existe', ...adminPaths])('%s leva ao login', async (path) => {

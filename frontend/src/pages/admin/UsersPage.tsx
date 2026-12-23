@@ -11,9 +11,29 @@ import type { User } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -51,7 +71,16 @@ type UserFormData = Pick<User, 'name' | 'username' | 'role'> & { password?: stri
 
 // A senha fica visível de propósito: o admin precisa repassá-la ao colaborador
 function PasswordInput(props: React.ComponentProps<typeof Input>) {
-  return <Input id="user-password" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} {...props} />
+  return (
+    <Input
+      id="user-password"
+      type="text"
+      autoComplete="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      {...props}
+    />
+  )
 }
 
 function UserForm({
@@ -65,9 +94,18 @@ function UserForm({
   onSubmit: (data: UserFormData) => void
   isLoading: boolean
 }) {
-  const { register, control, handleSubmit, formState: { errors } } = useForm<UserFormData>({
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<UserFormData>({
     resolver: zodResolver(user ? editUserSchema : createUserSchema),
-    defaultValues: { name: user?.name ?? '', username: user?.username ?? '', role: user?.role ?? 'COLABORADOR' },
+    defaultValues: {
+      name: user?.name ?? '',
+      username: user?.username ?? '',
+      role: user?.role ?? 'COLABORADOR',
+    },
   })
 
   return (
@@ -79,7 +117,13 @@ function UserForm({
       </div>
       <div className="space-y-2">
         <Label htmlFor="user-username">Usuário (para entrar)</Label>
-        <Input id="user-username" autoComplete="off" autoCapitalize="none" spellCheck={false} {...register('username')} />
+        <Input
+          id="user-username"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          {...register('username')}
+        />
         {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
       </div>
       {!user && (
@@ -106,7 +150,11 @@ function UserForm({
             </Select>
           )}
         />
-        {isSelf && <p className="text-sm text-muted-foreground">Você não pode alterar o seu próprio papel.</p>}
+        {isSelf && (
+          <p className="text-sm text-muted-foreground">
+            Você não pode alterar o seu próprio papel.
+          </p>
+        )}
       </div>
       <Button id="user-form-submit" type="submit" className="w-full" disabled={isLoading}>
         {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -123,7 +171,11 @@ function ResetPasswordForm({
   onSubmit: (data: PasswordFormData) => void
   isLoading: boolean
 }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<PasswordFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<PasswordFormData>({
     resolver: zodResolver(passwordSchema),
   })
 
@@ -156,7 +208,11 @@ export default function UsersPage() {
 
   const createMutation = useMutation({
     mutationFn: (data: UserFormData) => api.post<User>('/users', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['users'] }); toast.success('Usuário criado!'); setCreateOpen(false) },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('Usuário criado!')
+      setCreateOpen(false)
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -173,13 +229,19 @@ export default function UsersPage() {
 
   const resetMutation = useMutation({
     mutationFn: (data: PasswordFormData) => api.put<User>(`/users/${resetUser!.id}`, data),
-    onSuccess: () => { toast.success('Senha redefinida!'); setResetUser(null) },
+    onSuccess: () => {
+      toast.success('Senha redefinida!')
+      setResetUser(null)
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/users/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['users'] }); toast.success('Usuário excluído.') },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('Usuário excluído.')
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -199,7 +261,9 @@ export default function UsersPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Novo Usuário</DialogTitle>
-              <DialogDescription>A pessoa pode trocar a senha inicial depois de entrar.</DialogDescription>
+              <DialogDescription>
+                A pessoa pode trocar a senha inicial depois de entrar.
+              </DialogDescription>
             </DialogHeader>
             <UserForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
           </DialogContent>
@@ -217,14 +281,21 @@ export default function UsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && Array.from({ length: 3 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
-                <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
-                <TableCell />
-              </TableRow>
-            ))}
+            {isLoading &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <Skeleton className="h-4 w-32" />
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <Skeleton className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              ))}
             {users?.map((user) => {
               const isSelf = user.id === currentUser?.id
               return (
@@ -235,10 +306,14 @@ export default function UsersPage() {
                       {isSelf && <span className="font-normal text-muted-foreground"> (você)</span>}
                     </div>
                     <div className="text-sm text-muted-foreground">{user.username}</div>
-                    <div className="mt-1 text-xs text-muted-foreground sm:hidden">{roleLabels[user.role]}</div>
+                    <div className="mt-1 text-xs text-muted-foreground sm:hidden">
+                      {roleLabels[user.role]}
+                    </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    <Badge variant={user.role === 'ADMIN' ? 'default' : 'outline'}>{roleLabels[user.role]}</Badge>
+                    <Badge variant={user.role === 'ADMIN' ? 'default' : 'outline'}>
+                      {roleLabels[user.role]}
+                    </Badge>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-muted-foreground text-sm">
                     {new Date(user.createdAt).toLocaleDateString('pt-BR')}
@@ -284,7 +359,8 @@ export default function UsersPage() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  <strong>{user.name}</strong> perderá o acesso imediatamente. Esta ação não pode ser desfeita.
+                                  <strong>{user.name}</strong> perderá o acesso imediatamente. Esta
+                                  ação não pode ser desfeita.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
@@ -311,7 +387,9 @@ export default function UsersPage() {
 
       <Dialog open={!!editUser} onOpenChange={(o) => !o && setEditUser(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Editar Usuário</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>Editar Usuário</DialogTitle>
+          </DialogHeader>
           {editUser && (
             <UserForm
               user={editUser}

@@ -20,7 +20,8 @@ const NOT_FOUND = { message: 'Produto não encontrado.' }
 const payload = { brand: 'Shimano', name: 'Chinu Sure', category: 'Anzol' }
 
 const get = (url: string) => app.inject({ method: 'GET', url, headers })
-const post = (body: object) => app.inject({ method: 'POST', url: '/products', headers, payload: body })
+const post = (body: object) =>
+  app.inject({ method: 'POST', url: '/products', headers, payload: body })
 const put = (id: string, body: object) =>
   app.inject({ method: 'PUT', url: `/products/${id}`, headers, payload: body })
 const remove = (id: string) => app.inject({ method: 'DELETE', url: `/products/${id}`, headers })
@@ -68,7 +69,9 @@ describe('POST /products', () => {
     const response = await post(payload)
 
     expect(response.statusCode).toBe(201)
-    expect(await prisma.product.findUnique({ where: { id: response.json().id } })).toMatchObject(payload)
+    expect(await prisma.product.findUnique({ where: { id: response.json().id } })).toMatchObject(
+      payload,
+    )
   })
 
   it.each([

@@ -29,7 +29,8 @@ const put = (id: string, body: object) =>
   app.inject({ method: 'PUT', url: `/users/${id}`, headers, payload: body })
 const remove = (id: string) => app.inject({ method: 'DELETE', url: `/users/${id}`, headers })
 const login = async (username: string, password: string) =>
-  (await app.inject({ method: 'POST', url: '/auth/login', payload: { username, password } })).statusCode
+  (await app.inject({ method: 'POST', url: '/auth/login', payload: { username, password } }))
+    .statusCode
 const find = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } })
 
 describe('GET /users', () => {

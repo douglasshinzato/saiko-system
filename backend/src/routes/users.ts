@@ -16,26 +16,22 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
     return reply.send(users)
   })
 
-  app.post(
-    '/',
-    { schema: { body: createUserSchema } },
-    async (request, reply) => {
-      const { name, username, password, role } = request.body
+  app.post('/', { schema: { body: createUserSchema } }, async (request, reply) => {
+    const { name, username, password, role } = request.body
 
-      const existing = await prisma.user.findUnique({ where: { username } })
-      if (existing) {
-        return reply.status(409).send({ message: 'Username já está em uso.' })
-      }
+    const existing = await prisma.user.findUnique({ where: { username } })
+    if (existing) {
+      return reply.status(409).send({ message: 'Username já está em uso.' })
+    }
 
-      const passwordHash = await bcrypt.hash(password, 12)
-      const user = await prisma.user.create({
-        data: { name, username, passwordHash, role },
-        select: { id: true, name: true, username: true, role: true, createdAt: true },
-      })
+    const passwordHash = await bcrypt.hash(password, 12)
+    const user = await prisma.user.create({
+      data: { name, username, passwordHash, role },
+      select: { id: true, name: true, username: true, role: true, createdAt: true },
+    })
 
-      return reply.status(201).send(user)
-    },
-  )
+    return reply.status(201).send(user)
+  })
 
   app.put(
     '/:id',
@@ -53,7 +49,9 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
           return reply.status(409).send({ message: 'Você não pode alterar o seu próprio papel.' })
         }
         if (password) {
-          return reply.status(409).send({ message: 'Para trocar a sua senha, use a opção "Alterar senha".' })
+          return reply
+            .status(409)
+            .send({ message: 'Para trocar a sua senha, use a opção "Alterar senha".' })
         }
       }
 
@@ -76,21 +74,17 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
-  app.delete(
-    '/:id',
-    { schema: { params: userParamsSchema } },
-    async (request, reply) => {
-      const { id } = request.params
+  app.delete('/:id', { schema: { params: userParamsSchema } }, async (request, reply) => {
+    const { id } = request.params
 
-      if (id === request.user.id) {
-        return reply.status(409).send({ message: 'Você não pode excluir a sua própria conta.' })
-      }
+    if (id === request.user.id) {
+      return reply.status(409).send({ message: 'Você não pode excluir a sua própria conta.' })
+    }
 
-      const user = await prisma.user.findUnique({ where: { id } })
-      if (!user) return reply.status(404).send({ message: 'Usuário não encontrado.' })
+    const user = await prisma.user.findUnique({ where: { id } })
+    if (!user) return reply.status(404).send({ message: 'Usuário não encontrado.' })
 
-      await prisma.user.delete({ where: { id } })
-      return reply.status(204).send()
-    },
-  )
+    await prisma.user.delete({ where: { id } })
+    return reply.status(204).send()
+  })
 }

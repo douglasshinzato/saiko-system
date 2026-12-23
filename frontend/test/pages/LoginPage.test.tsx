@@ -57,20 +57,27 @@ describe('LoginPage', () => {
   })
 
   it.each([
-    ['senha errada', () => json({ message: 'Credenciais inválidas.' }, 401), 'Usuário ou senha incorretos.'],
+    [
+      'senha errada',
+      () => json({ message: 'Credenciais inválidas.' }, 401),
+      'Usuário ou senha incorretos.',
+    ],
     ['erro da API', () => json({ message: 'Erro interno' }, 500), 'Erro interno'],
     [
       'falha de conexão',
       () => Promise.reject(new TypeError('Failed to fetch')),
       'Não foi possível conectar ao servidor.',
     ],
-  ])('em caso de %s, mostra a mensagem certa e continua no login', async (_case, response, message) => {
-    renderLogin(response)
-    await fillAndSubmit()
-    await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith(message))
-    expect(submitButton().disabled).toBe(false)
-    expect(localStorage.getItem('saiko-token')).toBeNull()
-  })
+  ])(
+    'em caso de %s, mostra a mensagem certa e continua no login',
+    async (_case, response, message) => {
+      renderLogin(response)
+      await fillAndSubmit()
+      await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith(message))
+      expect(submitButton().disabled).toBe(false)
+      expect(localStorage.getItem('saiko-token')).toBeNull()
+    },
+  )
 
   it('bloqueia o botão enquanto a API não responde', async () => {
     renderLogin(() => new Promise<Response>(() => {}))

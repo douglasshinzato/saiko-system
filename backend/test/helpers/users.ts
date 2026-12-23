@@ -6,9 +6,12 @@ import { signSessionToken } from '../../src/lib/session.js'
 
 export const DEFAULT_PASSWORD = 'senha123'
 
-export async function createUser(
-  data: { username: string; name?: string; role?: Role; password?: string },
-): Promise<User> {
+export async function createUser(data: {
+  username: string
+  name?: string
+  role?: Role
+  password?: string
+}): Promise<User> {
   const { username, name = username, role = 'COLABORADOR', password = DEFAULT_PASSWORD } = data
   // Custo mínimo do bcrypt, só para os testes serem rápidos
   const passwordHash = await bcrypt.hash(password, 4)

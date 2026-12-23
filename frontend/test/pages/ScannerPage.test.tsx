@@ -32,7 +32,8 @@ function renderScanner(handlers: Parameters<typeof mockApi>[0]) {
   return fetchMock
 }
 
-const typeCode = (code: string) => userEvent.type(screen.getByPlaceholderText(/digite o código/), `${code}{Enter}`)
+const typeCode = (code: string) =>
+  userEvent.type(screen.getByPlaceholderText(/digite o código/), `${code}{Enter}`)
 const startCamera = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Escanear' }))
   await screen.findByRole('button', { name: 'Parar câmera' })
@@ -50,7 +51,9 @@ describe('busca digitada', () => {
   })
 
   it('avisa quando o código não existe', async () => {
-    renderScanner({ 'GET /lookup/999': () => json({ message: 'Código de barras não encontrado.' }, 404) })
+    renderScanner({
+      'GET /lookup/999': () => json({ message: 'Código de barras não encontrado.' }, 404),
+    })
     await typeCode('999')
     await screen.findByText('Código de barras não encontrado.')
   })

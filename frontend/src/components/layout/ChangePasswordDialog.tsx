@@ -10,7 +10,13 @@ import type { AuthResponse } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 const changePasswordSchema = z
   .object({
@@ -33,7 +39,11 @@ const fields = [
 
 function ChangePasswordForm({ onSuccess }: { onSuccess: () => void }) {
   const { login } = useAuth()
-  const { register, handleSubmit, formState: { errors } } = useForm<ChangePasswordFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
   })
 
@@ -49,7 +59,11 @@ function ChangePasswordForm({ onSuccess }: { onSuccess: () => void }) {
   })
 
   return (
-    <form id="change-password-form" onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
+    <form
+      id="change-password-form"
+      onSubmit={handleSubmit((d) => mutation.mutate(d))}
+      className="space-y-4"
+    >
       {fields.map(({ name, label, autoComplete }) => (
         <div key={name} className="space-y-2">
           <Label htmlFor={`change-password-${name}`}>{label}</Label>
@@ -62,7 +76,12 @@ function ChangePasswordForm({ onSuccess }: { onSuccess: () => void }) {
           {errors[name] && <p className="text-sm text-destructive">{errors[name]?.message}</p>}
         </div>
       ))}
-      <Button id="change-password-submit" type="submit" className="w-full" disabled={mutation.isPending}>
+      <Button
+        id="change-password-submit"
+        type="submit"
+        className="w-full"
+        disabled={mutation.isPending}
+      >
         {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Salvar
       </Button>
@@ -82,7 +101,9 @@ export function ChangePasswordDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Alterar senha</DialogTitle>
-          <DialogDescription>Seus outros aparelhos conectados precisarão entrar de novo.</DialogDescription>
+          <DialogDescription>
+            Seus outros aparelhos conectados precisarão entrar de novo.
+          </DialogDescription>
         </DialogHeader>
         <ChangePasswordForm onSuccess={() => onOpenChange(false)} />
       </DialogContent>

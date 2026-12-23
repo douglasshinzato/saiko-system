@@ -2,10 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { prisma } from '../lib/prisma.js'
 import { sessionVersion } from '../lib/session.js'
 
-export async function requireAuth(
-  request: FastifyRequest,
-  reply: FastifyReply,
-) {
+export async function requireAuth(request: FastifyRequest, reply: FastifyReply) {
   let payload: { id: string; sv?: string }
   try {
     payload = await request.jwtVerify<{ id: string; sv?: string }>()

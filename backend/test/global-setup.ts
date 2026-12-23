@@ -9,7 +9,9 @@ export default async function setup() {
 
   // Os testes apagam todos os dados: recusa qualquer banco que não seja de teste
   if (!/^\w+_test$/.test(database)) {
-    throw new Error(`O banco de testes precisa ter um nome terminado em "_test" (recebido: "${database}").`)
+    throw new Error(
+      `O banco de testes precisa ter um nome terminado em "_test" (recebido: "${database}").`,
+    )
   }
 
   url.pathname = '/postgres'
@@ -17,10 +19,15 @@ export default async function setup() {
   try {
     await client.connect()
   } catch (cause) {
-    throw new Error('Não foi possível conectar ao PostgreSQL dos testes. Rode "docker compose up -d".', { cause })
+    throw new Error(
+      'Não foi possível conectar ao PostgreSQL dos testes. Rode "docker compose up -d".',
+      { cause },
+    )
   }
   try {
-    const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [database])
+    const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [
+      database,
+    ])
     if (!rowCount) await client.query(`CREATE DATABASE "${database}"`)
   } finally {
     await client.end()

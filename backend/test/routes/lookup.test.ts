@@ -23,7 +23,12 @@ const lookup = (barcode: string) =>
 describe('GET /lookup/:barcode', () => {
   it('devolve o SKU, o preço e o produto do código', async () => {
     const product = await createProduct()
-    const sku = await createSku(product.id, { sku: 'CS-7', description: '#7', price: 29.9, barcodes: ['789', '790'] })
+    const sku = await createSku(product.id, {
+      sku: 'CS-7',
+      description: '#7',
+      price: 29.9,
+      barcodes: ['789', '790'],
+    })
     await createSku(product.id, { sku: 'CS-8', description: '#8', price: 35, barcodes: ['800'] })
 
     const response = await lookup('790')
@@ -53,10 +58,13 @@ describe('GET /lookup/:barcode', () => {
     expect((await lookup('AB/12 #3')).statusCode).toBe(200)
   })
 
-  it.each(['999', '78', '7890'])('responde 404 para o código %s, que não existe', async (barcode) => {
-    await createSku((await createProduct()).id, { barcodes: ['789'] })
-    const response = await lookup(barcode)
-    expect(response.statusCode).toBe(404)
-    expect(response.json()).toEqual({ message: 'Código de barras não encontrado.' })
-  })
+  it.each(['999', '78', '7890'])(
+    'responde 404 para o código %s, que não existe',
+    async (barcode) => {
+      await createSku((await createProduct()).id, { barcodes: ['789'] })
+      const response = await lookup(barcode)
+      expect(response.statusCode).toBe(404)
+      expect(response.json()).toEqual({ message: 'Código de barras não encontrado.' })
+    },
+  )
 })

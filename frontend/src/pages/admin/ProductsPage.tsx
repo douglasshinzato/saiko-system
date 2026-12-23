@@ -11,8 +11,21 @@ import type { Product } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -44,7 +57,11 @@ function ProductForm({
   onSubmit: (data: ProductFormData) => void
   isLoading: boolean
 }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<ProductFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
     defaultValues,
   })
@@ -91,7 +108,11 @@ export default function ProductsPage() {
 
   const createMutation = useMutation({
     mutationFn: (data: ProductFormData) => api.post<Product>('/products', data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['products'] }); toast.success('Produto criado!'); setCreateOpen(false) },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success('Produto criado!')
+      setCreateOpen(false)
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -109,7 +130,10 @@ export default function ProductsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/products/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['products'] }); toast.success('Produto excluído.') },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success('Produto excluído.')
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -121,8 +145,8 @@ export default function ProductsPage() {
           <p className="text-sm text-muted-foreground">Gerencie o catálogo de produtos</p>
         </div>
         <div className="flex items-center gap-2">
-          <Input 
-            placeholder="Buscar produto..." 
+          <Input
+            placeholder="Buscar produto..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full sm:w-64"
@@ -134,7 +158,9 @@ export default function ProductsPage() {
               </Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Novo Produto</DialogTitle></DialogHeader>
+              <DialogHeader>
+                <DialogTitle>Novo Produto</DialogTitle>
+              </DialogHeader>
               <ProductForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
             </DialogContent>
           </Dialog>
@@ -152,13 +178,16 @@ export default function ProductsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && Array.from({ length: 4 }).map((_, i) => (
-              <TableRow key={i}>
-                {Array.from({ length: 4 }).map((_, j) => (
-                  <TableCell key={j}><Skeleton className="h-4 w-24" /></TableCell>
-                ))}
-              </TableRow>
-            ))}
+            {isLoading &&
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  {Array.from({ length: 4 }).map((_, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
             {filteredProducts?.map((product) => (
               <TableRow key={product.id}>
                 <TableCell className="font-medium">{product.brand}</TableCell>
@@ -169,20 +198,41 @@ export default function ProductsPage() {
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     <Link to={`/admin/products/${product.id}/skus`}>
-                      <Button id={`btn-skus-${product.id}`} variant="ghost" size="icon" title="SKUs" aria-label={`SKUs de ${product.name}`}>
+                      <Button
+                        id={`btn-skus-${product.id}`}
+                        variant="ghost"
+                        size="icon"
+                        title="SKUs"
+                        aria-label={`SKUs de ${product.name}`}
+                      >
                         <Tag className="h-4 w-4" />
                       </Button>
                     </Link>
-                    <Dialog open={editProduct?.id === product.id} onOpenChange={(o) => !o && setEditProduct(null)}>
+                    <Dialog
+                      open={editProduct?.id === product.id}
+                      onOpenChange={(o) => !o && setEditProduct(null)}
+                    >
                       <DialogTrigger asChild>
-                        <Button id={`btn-edit-${product.id}`} variant="ghost" size="icon" aria-label={`Editar ${product.name}`} onClick={() => setEditProduct(product)}>
+                        <Button
+                          id={`btn-edit-${product.id}`}
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Editar ${product.name}`}
+                          onClick={() => setEditProduct(product)}
+                        >
                           <Pencil className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
                       <DialogContent>
-                        <DialogHeader><DialogTitle>Editar Produto</DialogTitle></DialogHeader>
+                        <DialogHeader>
+                          <DialogTitle>Editar Produto</DialogTitle>
+                        </DialogHeader>
                         <ProductForm
-                          defaultValues={{ brand: product.brand, name: product.name, category: product.category }}
+                          defaultValues={{
+                            brand: product.brand,
+                            name: product.name,
+                            category: product.category,
+                          }}
                           onSubmit={updateMutation.mutate}
                           isLoading={updateMutation.isPending}
                         />
@@ -190,7 +240,13 @@ export default function ProductsPage() {
                     </Dialog>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button id={`btn-delete-${product.id}`} variant="ghost" size="icon" aria-label={`Excluir ${product.name}`} className="text-destructive hover:text-destructive">
+                        <Button
+                          id={`btn-delete-${product.id}`}
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Excluir ${product.name}`}
+                          className="text-destructive hover:text-destructive"
+                        >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>
@@ -198,7 +254,12 @@ export default function ProductsPage() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Excluir produto?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Isso excluirá <strong>{product.brand} {product.name}</strong> e todos os seus SKUs e códigos de barras. Esta ação não pode ser desfeita.
+                            Isso excluirá{' '}
+                            <strong>
+                              {product.brand} {product.name}
+                            </strong>{' '}
+                            e todos os seus SKUs e códigos de barras. Esta ação não pode ser
+                            desfeita.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

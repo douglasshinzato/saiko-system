@@ -82,13 +82,16 @@ describe('cadastro e edição', () => {
     expect(create).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-11', description: '#11', price })
   })
 
-  it.each(['', 'abc', '-5', '29,999', '1.299,90', '0', '0,00'])('recusa o preço "%s"', async (text) => {
-    const create = vi.fn(() => json(eleven, 201))
-    openPage([], { 'POST /skus/product/p1': create })
-    await fillSku(text)
-    await screen.findByText(/Preço inválido/)
-    expect(create).not.toHaveBeenCalled()
-  })
+  it.each(['', 'abc', '-5', '29,999', '1.299,90', '0', '0,00'])(
+    'recusa o preço "%s"',
+    async (text) => {
+      const create = vi.fn(() => json(eleven, 201))
+      openPage([], { 'POST /skus/product/p1': create })
+      await fillSku(text)
+      await screen.findByText(/Preço inválido/)
+      expect(create).not.toHaveBeenCalled()
+    },
+  )
 
   it('recusa código e descrição só com espaços', async () => {
     const create = vi.fn(() => json(eleven, 201))
@@ -147,7 +150,9 @@ describe('exclusão', () => {
     const skus = [seven]
     openPage(skus, { 'DELETE /skus/s1': removeFrom(skus) })
     await clickButton('Excluir CS-7')
-    expect(screen.getByRole('alertdialog').textContent).toContain('o produto pai também será excluído')
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      'o produto pai também será excluído',
+    )
     await clickButton('Excluir')
     await screen.findByText('Lista de produtos')
   })

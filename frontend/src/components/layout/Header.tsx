@@ -30,7 +30,11 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4">
         {/* Logo */}
-        <Link to="/scanner" aria-label="Saiko" className="flex items-center gap-2 font-bold text-lg tracking-tight">
+        <Link
+          to="/scanner"
+          aria-label="Saiko"
+          className="flex items-center gap-2 font-bold text-lg tracking-tight"
+        >
           <ScanBarcode className="h-5 w-5 text-primary" />
           <span className="hidden sm:inline">Saiko</span>
         </Link>
@@ -85,13 +89,7 @@ export function Header() {
           </DropdownMenu>
           <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={logout}
-            aria-label="Sair"
-            title="Sair"
-          >
+          <Button variant="ghost" size="icon" onClick={logout} aria-label="Sair" title="Sair">
             <LogOut className="h-4 w-4" />
           </Button>
         </div>

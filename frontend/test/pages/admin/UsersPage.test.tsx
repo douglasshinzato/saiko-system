@@ -73,7 +73,9 @@ describe('cadastro', () => {
     await fill('Senha inicial', 'senha123')
     await chooseRole('Administrador')
     await clickButton('Salvar')
-    await waitFor(() => expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ role: 'ADMIN' })))
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ role: 'ADMIN' })),
+    )
   })
 
   it('exige nome, usuário com 3 letras e senha com 6', async () => {
@@ -91,13 +93,17 @@ describe('cadastro', () => {
   })
 
   it('usuário repetido mostra o motivo e mantém o formulário aberto', async () => {
-    await openPage([conceicao], { 'POST /users': () => json({ message: 'Username já está em uso.' }, 409) })
+    await openPage([conceicao], {
+      'POST /users': () => json({ message: 'Username já está em uso.' }, 409),
+    })
     await clickButton('Novo Usuário')
     await fill('Nome', 'João')
     await fill('Usuário (para entrar)', 'conceicao')
     await fill('Senha inicial', 'senha123')
     await clickButton('Salvar')
-    await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith('Username já está em uso.'))
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledExactlyOnceWith('Username já está em uso.'),
+    )
     screen.getByRole('dialog')
   })
 })
@@ -116,7 +122,11 @@ describe('outras contas', () => {
     await chooseRole('Administrador')
     await clickButton('Salvar')
     await screen.findByText('João Silva')
-    expect(update).toHaveBeenCalledExactlyOnceWith({ name: 'João Silva', username: 'joao', role: 'ADMIN' })
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      name: 'João Silva',
+      username: 'joao',
+      role: 'ADMIN',
+    })
   })
 
   it('redefine a senha enviando só a senha', async () => {

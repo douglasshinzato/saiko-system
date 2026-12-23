@@ -59,13 +59,18 @@ describe('colaborador', () => {
 
   it('consulta os produtos', async () => {
     const user = await createUser({ username: 'joao' })
-    const response = await app.inject({ method: 'GET', url: '/products', headers: authHeaders(app, user) })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/products',
+      headers: authHeaders(app, user),
+    })
     expect(response.statusCode).toBe(200)
   })
 })
 
 describe('sessão', () => {
-  const listUsers = (headers: object) => app.inject({ method: 'GET', url: '/users', headers: { ...headers } })
+  const listUsers = (headers: object) =>
+    app.inject({ method: 'GET', url: '/users', headers: { ...headers } })
 
   it('administrador acessa as rotas de administrador', async () => {
     const admin = await createUser({ username: 'admin', role: 'ADMIN' })
@@ -90,7 +95,10 @@ describe('sessão', () => {
     const user = await createUser({ username: 'joao' })
     const [header, payload, signature] = authHeaders(app, user).authorization.slice(7).split('.')
     const forged = Buffer.from(
-      JSON.stringify({ ...JSON.parse(Buffer.from(payload!, 'base64url').toString()), role: 'ADMIN' }),
+      JSON.stringify({
+        ...JSON.parse(Buffer.from(payload!, 'base64url').toString()),
+        role: 'ADMIN',
+      }),
     ).toString('base64url')
     expect((await listUsers(bearer(`${header}.${forged}.${signature}`))).statusCode).toBe(401)
   })

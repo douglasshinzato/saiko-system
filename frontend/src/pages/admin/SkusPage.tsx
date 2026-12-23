@@ -15,9 +15,31 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const skuSchema = z.object({
@@ -32,8 +54,20 @@ const skuSchema = z.object({
 
 type SkuFormData = z.infer<typeof skuSchema>
 
-function SkuForm({ defaultValues, onSubmit, isLoading }: { defaultValues?: SkuFormData; onSubmit: (d: SkuFormData) => void; isLoading: boolean }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<SkuFormData>({ resolver: zodResolver(skuSchema), defaultValues })
+function SkuForm({
+  defaultValues,
+  onSubmit,
+  isLoading,
+}: {
+  defaultValues?: SkuFormData
+  onSubmit: (d: SkuFormData) => void
+  isLoading: boolean
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SkuFormData>({ resolver: zodResolver(skuSchema), defaultValues })
   return (
     <form id="sku-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="space-y-2">
@@ -44,7 +78,9 @@ function SkuForm({ defaultValues, onSubmit, isLoading }: { defaultValues?: SkuFo
       <div className="space-y-2">
         <Label htmlFor="sku-description">Descrição</Label>
         <Input id="sku-description" placeholder="ex: P ao GG" {...register('description')} />
-        {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
+        {errors.description && (
+          <p className="text-sm text-destructive">{errors.description.message}</p>
+        )}
       </div>
       <div className="space-y-2">
         <Label htmlFor="sku-price">Preço (R$)</Label>
@@ -97,13 +133,22 @@ export default function SkusPage() {
   }
 
   const createMutation = useMutation({
-    mutationFn: (d: SkuFormData) => api.post<Sku>(`/skus/product/${productId}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
-    onSuccess: () => { invalidate(); toast.success('SKU criado!'); setCreateOpen(false) },
+    mutationFn: (d: SkuFormData) =>
+      api.post<Sku>(`/skus/product/${productId}`, {
+        ...d,
+        price: parseFloat(normalizePrice(d.price)),
+      }),
+    onSuccess: () => {
+      invalidate()
+      toast.success('SKU criado!')
+      setCreateOpen(false)
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
   const updateMutation = useMutation({
-    mutationFn: (d: SkuFormData) => api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
+    mutationFn: (d: SkuFormData) =>
+      api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
     onSuccess: (sku) => {
       invalidate()
       queryClient.invalidateQueries({ queryKey: ['sku', sku.id] })
@@ -133,7 +178,9 @@ export default function SkusPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <Link to="/admin/products" className="mt-1">
-            <Button variant="ghost" size="icon" className="shrink-0"><ArrowLeft className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="shrink-0">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
           </Link>
           <div>
             {loadingProduct ? (
@@ -145,7 +192,10 @@ export default function SkusPage() {
               <div>
                 <div className="flex items-center gap-2 flex-wrap mb-1.5">
                   {product?.category && (
-                    <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
+                    <Badge
+                      variant="secondary"
+                      className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider"
+                    >
                       {product?.category}
                     </Badge>
                   )}
@@ -155,20 +205,24 @@ export default function SkusPage() {
                     </Badge>
                   )}
                 </div>
-                <h1 className="text-2xl font-bold tracking-tight leading-tight">
-                  {product?.name}
-                </h1>
-                <p className="text-sm text-muted-foreground font-medium mt-0.5">SKUs e grupos de preço</p>
+                <h1 className="text-2xl font-bold tracking-tight leading-tight">{product?.name}</h1>
+                <p className="text-sm text-muted-foreground font-medium mt-0.5">
+                  SKUs e grupos de preço
+                </p>
               </div>
             )}
           </div>
         </div>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button id="btn-new-sku" className="w-full sm:w-auto gap-2"><Plus className="h-4 w-4" /> Novo SKU</Button>
+            <Button id="btn-new-sku" className="w-full sm:w-auto gap-2">
+              <Plus className="h-4 w-4" /> Novo SKU
+            </Button>
           </DialogTrigger>
           <DialogContent>
-            <DialogHeader><DialogTitle>Novo SKU</DialogTitle></DialogHeader>
+            <DialogHeader>
+              <DialogTitle>Novo SKU</DialogTitle>
+            </DialogHeader>
             <SkuForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
           </DialogContent>
         </Dialog>
@@ -185,7 +239,9 @@ export default function SkusPage() {
             <DropdownMenuContent align="end">
               <DropdownMenuRadioGroup value={sort} onValueChange={handleSortChange}>
                 {Object.entries(SKU_SORT_LABELS).map(([value, label]) => (
-                  <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem key={value} value={value}>
+                    {label}
+                  </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
@@ -194,28 +250,31 @@ export default function SkusPage() {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {isLoading && Array.from({ length: 3 }).map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="pb-2">
-              <Skeleton className="h-5 w-1/2" />
-              <Skeleton className="h-4 w-3/4" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-6 w-1/3 mb-4" />
-              <div className="flex justify-end gap-1">
-                <Skeleton className="h-9 w-9" />
-                <Skeleton className="h-9 w-9" />
-                <Skeleton className="h-9 w-9" />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+        {isLoading &&
+          Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="pb-2">
+                <Skeleton className="h-5 w-1/2" />
+                <Skeleton className="h-4 w-3/4" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-6 w-1/3 mb-4" />
+                <div className="flex justify-end gap-1">
+                  <Skeleton className="h-9 w-9" />
+                  <Skeleton className="h-9 w-9" />
+                  <Skeleton className="h-9 w-9" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         {sortedSkus.map((sku) => (
           <Card key={sku.id} className="flex flex-col">
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between">
                 <div>
-                  <CardTitle className="text-base">{formatSkuName(product?.name ?? '', sku.description)}</CardTitle>
+                  <CardTitle className="text-base">
+                    {formatSkuName(product?.name ?? '', sku.description)}
+                  </CardTitle>
                   <p className="font-mono text-sm text-muted-foreground mt-1">{sku.sku}</p>
                 </div>
               </div>
@@ -224,25 +283,43 @@ export default function SkusPage() {
               <div className="flex items-center justify-between mb-4">
                 <span className="text-lg font-bold text-primary">{formatPrice(sku.price)}</span>
                 <Badge variant="secondary" className="font-mono text-xs">
-                  {sku.barcodes?.length || 0} {(sku.barcodes?.length === 1) ? 'código' : 'códigos'}
+                  {sku.barcodes?.length || 0} {sku.barcodes?.length === 1 ? 'código' : 'códigos'}
                 </Badge>
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <Link to={`/admin/skus/${sku.id}/barcodes`}>
-                  <Button id={`btn-barcodes-${sku.id}`} variant="outline" size="sm" className="gap-2 w-full sm:w-auto" title="Códigos de barras">
+                  <Button
+                    id={`btn-barcodes-${sku.id}`}
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 w-full sm:w-auto"
+                    title="Códigos de barras"
+                  >
                     <Barcode className="h-4 w-4" /> Códigos
                   </Button>
                 </Link>
                 <Dialog open={editSku?.id === sku.id} onOpenChange={(o) => !o && setEditSku(null)}>
                   <DialogTrigger asChild>
-                    <Button id={`btn-edit-sku-${sku.id}`} variant="ghost" size="icon" aria-label={`Editar ${sku.sku}`} onClick={() => setEditSku(sku)}>
+                    <Button
+                      id={`btn-edit-sku-${sku.id}`}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Editar ${sku.sku}`}
+                      onClick={() => setEditSku(sku)}
+                    >
                       <Pencil className="h-4 w-4" />
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader><DialogTitle>Editar SKU</DialogTitle></DialogHeader>
+                    <DialogHeader>
+                      <DialogTitle>Editar SKU</DialogTitle>
+                    </DialogHeader>
                     <SkuForm
-                      defaultValues={{ sku: sku.sku, description: sku.description, price: sku.price.replace('.', ',') }}
+                      defaultValues={{
+                        sku: sku.sku,
+                        description: sku.description,
+                        price: sku.price.replace('.', ','),
+                      }}
                       onSubmit={updateMutation.mutate}
                       isLoading={updateMutation.isPending}
                     />
@@ -250,7 +327,13 @@ export default function SkusPage() {
                 </Dialog>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button id={`btn-delete-sku-${sku.id}`} variant="ghost" size="icon" aria-label={`Excluir ${sku.sku}`} className="text-destructive hover:bg-destructive/10">
+                    <Button
+                      id={`btn-delete-sku-${sku.id}`}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Excluir ${sku.sku}`}
+                      className="text-destructive hover:bg-destructive/10"
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </AlertDialogTrigger>
@@ -258,13 +341,18 @@ export default function SkusPage() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        O SKU <strong>{formatSkuName(product?.name ?? '', sku.description)}</strong> ({sku.sku}) e todos os seus códigos de barras serão excluídos.
-                        {sortedSkus.length === 1 && ' Como é o único SKU, o produto pai também será excluído.'}
+                        O SKU <strong>{formatSkuName(product?.name ?? '', sku.description)}</strong>{' '}
+                        ({sku.sku}) e todos os seus códigos de barras serão excluídos.
+                        {sortedSkus.length === 1 &&
+                          ' Como é o único SKU, o produto pai também será excluído.'}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate(sku.id)}>
+                      <AlertDialogAction
+                        className="bg-destructive hover:bg-destructive/90"
+                        onClick={() => deleteMutation.mutate(sku.id)}
+                      >
                         Excluir
                       </AlertDialogAction>
                     </AlertDialogFooter>

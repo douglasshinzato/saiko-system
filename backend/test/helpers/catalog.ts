@@ -13,6 +13,12 @@ export function createSku(
 ) {
   const { sku = 'CS-7', description = '#7', price = 29.9, barcodes = [] } = data
   return prisma.sku.create({
-    data: { productId, sku, description, price, barcodes: { create: barcodes.map((barcode) => ({ barcode })) } },
+    data: {
+      productId,
+      sku,
+      description,
+      price,
+      barcodes: { create: barcodes.map((barcode) => ({ barcode })) },
+    },
   })
 }

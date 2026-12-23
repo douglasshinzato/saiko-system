@@ -103,7 +103,9 @@ describe('sessão encerrada pela API', () => {
   })
 
   it('continua logado quando a API está fora do ar', async () => {
-    const fetchMock = mockApi({ 'GET /auth/me': () => Promise.reject(new TypeError('Failed to fetch')) })
+    const fetchMock = mockApi({
+      'GET /auth/me': () => Promise.reject(new TypeError('Failed to fetch')),
+    })
     saveSession(admin)
     const { result } = renderAuth()
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
