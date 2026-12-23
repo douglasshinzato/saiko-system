@@ -140,3 +140,8 @@ Registro dos principais problemas técnicos encontrados durante o desenvolviment
 - **Sintoma:** ao adicionar um código de barras e voltar para a página de SKUs, o SKU continuava com `0 códigos` até a página ser recarregada.
 - **Causa:** `BarcodesPage.tsx` invalidava apenas a query `['barcodes', skuId]`, mas a contagem vem de `['skus', productId]`, mantida em cache por 5 minutos (`staleTime` em `queryClient.ts`). O mesmo tipo de cache desatualizado afetava os cabeçalhos das páginas de SKUs e de códigos após edições, e o preço exibido no scanner.
 - **Solução:** a mutação de códigos também invalida `['skus']` (com `refetchType: 'all'`, pois a página de SKUs está desmontada nesse momento); a edição de produto invalida `['product', id]` e `['sku']`; a edição de SKU invalida `['sku', id]`; e a consulta do scanner deixou de usar cache (`staleTime: 0` e `gcTime: 0`).
+
+### 22. Erro 500 ao excluir um produto com SKUs
+- **Sintoma:** excluir pela tela de produtos um item que tinha SKUs falhava com erro 500 (`P2003`), embora a confirmação avisasse que os SKUs e códigos também seriam excluídos.
+- **Causa:** `DELETE /products/:id` excluía apenas o registro `Product`, enquanto ainda havia SKUs referenciando `productId`.
+- **Solução:** a rota (`backend/src/routes/products.ts`) passou a excluir códigos de barras, SKUs e produto, nessa ordem, em uma única transação. Editar ou excluir um produto inexistente agora retorna `404` em vez de `500`.

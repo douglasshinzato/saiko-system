@@ -45,8 +45,13 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     { schema: { params: productParamsSchema, body: updateProductSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
+      const { id } = request.params
+
+      const currentProduct = await prisma.product.findUnique({ where: { id } })
+      if (!currentProduct) return reply.status(404).send({ message: 'Produto não encontrado.' })
+
       const product = await prisma.product.update({
-        where: { id: request.params.id },
+        where: { id },
         data: request.body,
       })
       return reply.send(product)
@@ -57,7 +62,18 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     { schema: { params: productParamsSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
-      await prisma.product.delete({ where: { id: request.params.id } })
+      const { id } = request.params
+
+      const product = await prisma.product.findUnique({ where: { id } })
+      if (!product) return reply.status(404).send({ message: 'Produto não encontrado.' })
+
+      // As chaves estrangeiras exigem apagar primeiro os códigos e os SKUs
+      await prisma.$transaction([
+        prisma.barcode.deleteMany({ where: { sku: { productId: id } } }),
+        prisma.sku.deleteMany({ where: { productId: id } }),
+        prisma.product.delete({ where: { id } }),
+      ])
+
       return reply.status(204).send()
     },
   )
