@@ -10,6 +10,7 @@ import { product, sku } from '../helpers/catalog'
 import { clickButton, fill, renderPage } from '../helpers/page'
 
 const toastError = vi.spyOn(toast, 'error')
+const toastSuccess = vi.spyOn(toast, 'success')
 beforeEach(() => toastError.mockClear())
 
 const order = (data: Partial<LabelOrder> = {}): LabelOrder => ({
@@ -212,6 +213,40 @@ describe('concluir e cancelar', () => {
   })
 })
 
+describe('imprimir', () => {
+  const printButton = () =>
+    screen.findByRole<HTMLButtonElement>('button', { name: 'Imprimir etiquetas' })
+
+  it('encurta o nome só na etiqueta e mantém o pedido aberto para conferir', async () => {
+    const print = vi.fn((_body: unknown) => new Response(null, { status: 204 }))
+    openPage(admin, [order({ productName: 'Linha Trançada Marine Sports 0,20mm' })], {
+      'POST /label-orders/o1/print': print,
+    })
+    await clickButton('Concluir')
+    expect((await printButton()).disabled).toBe(true)
+    screen.getByText('Encurte o nome: tem 35 letras e cabem 20.')
+
+    await fill('Nome na etiqueta', 'Trançada 0,20mm')
+    screen.getByText(/Sai como “TRANCADA 0,20MM”/)
+    await clickButton('Imprimir etiquetas')
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith('Etiquetas enviadas para a impressora!'),
+    )
+    expect(print.mock.calls[0]![0]).toEqual({ labelName: 'TRANCADA 0,20MM' })
+    screen.getByRole('dialog')
+  })
+
+  it('mostra o erro da impressora e permite tentar de novo', async () => {
+    openPage(admin, [order()], {
+      'POST /label-orders/o1/print': () => json({ message: 'Impressora desligada.' }, 502),
+    })
+    await clickButton('Concluir')
+    await clickButton('Imprimir etiquetas')
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Impressora desligada.'))
+    await waitFor(async () => expect((await printButton()).disabled).toBe(false))
+  })
+})
+
 describe('pedido de um SKU', () => {
   const linked = (data: Partial<LabelOrder> = {}) =>
     order({ skuId: 's1', sku: { price: '100' }, ...data })
@@ -258,6 +293,8 @@ describe('pedido de um SKU', () => {
       name: 'Marcar como concluído',
     })
     expect(submit.disabled).toBe(blocked)
+    const print = screen.getByRole<HTMLButtonElement>('button', { name: 'Imprimir etiquetas' })
+    expect(print.disabled).toBe(blocked)
     expect(screen.queryByText(/mudou para R\$\s150,00/) !== null).toBe(blocked)
   })
 })

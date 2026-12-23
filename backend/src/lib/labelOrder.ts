@@ -22,6 +22,12 @@ export async function toOrderData({ needsPriceUpdate, ...input }: LabelOrderInpu
   return { ...order, newPrice: needsPriceUpdate ? newPrice : null }
 }
 
+// O preço do catálogo ainda é o do pedido, ou já é o reajustado (por outro pedido)
+export const matchesCatalog = (
+  { price, newPrice }: Pick<LabelOrder, 'price' | 'newPrice'>,
+  catalogPrice: Prisma.Decimal,
+) => catalogPrice.equals(price) || (newPrice !== null && catalogPrice.equals(newPrice))
+
 export class CatalogPriceChangedError extends Error {}
 
 // Leva ao catálogo o preço reajustado de um pedido concluído, com o registro no histórico.
