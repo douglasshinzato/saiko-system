@@ -27,18 +27,78 @@ const put = (id: string, body: object) =>
 const remove = (id: string) => app.inject({ method: 'DELETE', url: `/products/${id}`, headers })
 
 describe('GET /products', () => {
-  it('lista os produtos por marca, com SKUs e códigos de barras', async () => {
-    const shimano = await createProduct({ brand: 'Shimano' })
-    await createProduct({ brand: 'Daiwa' })
-    await createSku(shimano.id, { sku: 'CS-7', barcodes: ['789'] })
+  const names = async (query: Record<string, string>) => {
+    const response = await get(`/products?${new URLSearchParams(query)}`)
+    expect(response.statusCode).toBe(200)
+    return response.json().products.map((product: { name: string }) => product.name)
+  }
+
+  it('devolve 20 por página, do mais recente para o mais antigo, sem os SKUs', async () => {
+    await prisma.product.createMany({
+      data: Array.from({ length: 21 }, (_, i) => ({
+        ...payload,
+        name: `Produto ${i + 1}`,
+        createdAt: new Date(2026, 0, i + 1),
+      })),
+    })
 
     const response = await get('/products')
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toMatchObject([
-      { brand: 'Daiwa', skus: [] },
-      { brand: 'Shimano', skus: [{ sku: 'CS-7', barcodes: [{ barcode: '789' }] }] },
-    ])
+    const { products, ...totals } = response.json()
+    expect(totals).toEqual({ total: 21, totalPages: 2 })
+    expect(products).toHaveLength(20)
+    expect(products[0]).toMatchObject({ ...payload, name: 'Produto 21' })
+    expect(products[0]).not.toHaveProperty('skus')
+    expect(await names({ page: '2' })).toEqual(['Produto 1'])
+    expect(await names({ page: '3' })).toEqual([])
+  })
+
+  it('não repete nem pula produtos criados no mesmo instante', async () => {
+    const createdAt = new Date()
+    await prisma.product.createMany({
+      data: Array.from({ length: 30 }, (_, i) => ({ ...payload, name: `Produto ${i}`, createdAt })),
+    })
+    const all = [...(await names({ page: '1' })), ...(await names({ page: '2' }))]
+    expect(new Set(all).size).toBe(30)
+  })
+
+  it.each([
+    ['nome', 'LAGUNA'],
+    ['marca', 'daiwa'],
+    ['categoria', 'vara'],
+    ['código de barras', '7899933238573'],
+    ['texto com espaços em volta', ' laguna '],
+  ])('busca por %s', async (_case, search) => {
+    await createProduct()
+    const vara = await createProduct({ brand: 'Daiwa', name: 'Laguna', category: 'Vara' })
+    await createSku(vara.id, { sku: 'A', barcodes: ['7899933238573', '111'] })
+    await createSku(vara.id, { sku: 'B', barcodes: ['222'] })
+
+    expect(await names({ search })).toEqual(['Laguna'])
+  })
+
+  it('conta só os produtos encontrados', async () => {
+    await createProduct()
+    await createProduct({ name: 'Laguna' })
+    const response = await get('/products?search=laguna')
+    expect(response.json()).toMatchObject({ total: 1, totalPages: 1 })
+  })
+
+  it('parte de um código de barras não encontra o produto', async () => {
+    const product = await createProduct()
+    await createSku(product.id, { barcodes: ['7899933238573'] })
+    expect(await names({ search: '78999' })).toEqual([])
+  })
+
+  it.each(['%', '_', '\\'])('trata "%s" como texto comum na busca', async (search) => {
+    await createProduct()
+    await createProduct({ name: `Linha 100${search}` })
+    expect(await names({ search })).toEqual([`Linha 100${search}`])
+  })
+
+  it.each(['0', '-1', '1.5', 'abc'])('recusa a página "%s"', async (page) => {
+    expect((await get(`/products?page=${page}`)).statusCode).toBe(400)
   })
 })
 

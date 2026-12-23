@@ -71,6 +71,7 @@ export default function BarcodesPage() {
     queryClient.invalidateQueries({ queryKey: ['barcodes', skuId] })
     // Atualiza já a contagem de códigos da página de SKUs, que não está montada agora
     queryClient.invalidateQueries({ queryKey: ['skus'], refetchType: 'all' })
+    queryClient.invalidateQueries({ queryKey: ['products'] }) // a busca de produtos também usa os códigos
   }
 
   const {

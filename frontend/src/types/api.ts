@@ -8,6 +8,12 @@ export interface Product {
   updatedAt: string
 }
 
+export interface ProductList {
+  products: Product[] // só a página pedida, sem os SKUs
+  total: number
+  totalPages: number
+}
+
 export interface Sku {
   id: string
   productId: string
