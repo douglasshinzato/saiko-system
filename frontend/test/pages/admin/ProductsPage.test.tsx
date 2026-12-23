@@ -36,11 +36,17 @@ function openPage(
   saveSession(currentUser)
   const fetchMock = mockApi({
     'GET /auth/me': () => json(currentUser),
+    'GET /products/categories': () => json(['Anzol', 'Vara']),
     'GET /products': (_body, query) => listProducts(products, query!),
     ...handlers,
   })
   renderPage(path, { '/admin/products': <ProductsPage /> })
   return fetchMock
+}
+
+async function chooseCategory(name: string) {
+  await userEvent.click(screen.getByRole('combobox', { name: 'Categoria' }))
+  await userEvent.click(await screen.findByRole('option', { name }))
 }
 
 const search = (text: string) => userEvent.type(screen.getByLabelText('Buscar produto'), text)
@@ -148,7 +154,7 @@ describe('paginação', () => {
     await clickButton('Novo Produto')
     await fill('Marca', 'Daiwa')
     await fill('Nome', 'Molinete')
-    await fill('Categoria', 'Molinete')
+    await chooseCategory('Vara')
     await clickButton('Salvar')
     await screen.findByText('Página 1 de 2 · 4 produtos')
     expect(screen.getByLabelText<HTMLInputElement>('Buscar produto').value).toBe('')
@@ -166,7 +172,7 @@ describe('cadastro e edição', () => {
     await clickButton('Novo Produto')
     await fill('Marca', ' Daiwa ')
     await fill('Nome', 'Vara Laguna')
-    await fill('Categoria', 'Vara')
+    await chooseCategory('Vara')
     await clickButton('Salvar')
 
     await screen.findByText('Vara Laguna')
@@ -185,10 +191,49 @@ describe('cadastro e edição', () => {
     const create = vi.fn(() => json(vara, 201))
     openPage([], { 'POST /products': create })
     await clickButton('Novo Produto')
-    for (const label of ['Marca', 'Nome', 'Categoria']) await fill(label, text)
+    await chooseCategory('Nova categoria…')
+    for (const label of ['Marca', 'Nome', 'Nome da nova categoria']) await fill(label, text)
     await clickButton('Salvar')
 
     expect(await screen.findAllByText('Obrigatório')).toHaveLength(3)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('cria uma categoria durante o cadastro, e ela aparece no próximo', async () => {
+    const categories = ['Anzol']
+    const create = vi.fn(() => {
+      categories.push('Isca')
+      return json(vara, 201)
+    })
+    openPage([], {
+      'GET /products/categories': () => json(categories),
+      'POST /products': create,
+    })
+    await clickButton('Novo Produto')
+    await fill('Marca', 'Daiwa')
+    await fill('Nome', 'Minhoca')
+    await chooseCategory('Nova categoria…')
+    await fill('Nome da nova categoria', ' Isca ')
+    await clickButton('Salvar')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      brand: 'Daiwa',
+      name: 'Minhoca',
+      category: 'Isca',
+    })
+
+    await clickButton('Novo Produto')
+    await chooseCategory('Isca')
+  })
+
+  it('exige a escolha de uma categoria', async () => {
+    const create = vi.fn(() => json(vara, 201))
+    openPage([], { 'POST /products': create })
+    await clickButton('Novo Produto')
+    await fill('Marca', 'Daiwa')
+    await fill('Nome', 'Vara')
+    await clickButton('Salvar')
+    await screen.findByText('Obrigatório')
     expect(create).not.toHaveBeenCalled()
   })
 

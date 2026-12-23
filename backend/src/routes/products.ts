@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { prisma } from '../lib/prisma.js'
+import { listCategories, resolveCategory } from '../lib/category.js'
 import { findDuplicateProduct, isSameProduct } from '../lib/product.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
@@ -52,6 +53,11 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
+  // GET — categorias já usadas, para o cadastro de produto (somente ADMIN)
+  app.get('/categories', { onRequest: [requireAdmin] }, async (_request, reply) =>
+    reply.send(await listCategories()),
+  )
+
   app.get(
     '/:id',
     { schema: { params: productParamsSchema }, onRequest: [requireAuth] },
@@ -73,7 +79,8 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
       const duplicate = await findDuplicateProduct(request.body)
       if (duplicate) return reply.status(409).send({ message: duplicateMessage(duplicate) })
 
-      const product = await prisma.product.create({ data: request.body })
+      const category = await resolveCategory(request.body.category)
+      const product = await prisma.product.create({ data: { ...request.body, category } })
       return reply.status(201).send(product)
     },
   )
@@ -98,9 +105,10 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
         if (duplicate) return reply.status(409).send({ message: duplicateMessage(duplicate) })
       }
 
+      const category = request.body.category && (await resolveCategory(request.body.category, id))
       const product = await prisma.product.update({
         where: { id },
-        data: request.body,
+        data: { ...request.body, category },
       })
       return reply.send(product)
     },
