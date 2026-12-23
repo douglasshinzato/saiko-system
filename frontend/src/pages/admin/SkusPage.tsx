@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Barcode, ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
+import { parsePrice } from '@/lib/price'
 import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
 import { formatPrice, formatSkuName } from '@/types/api'
@@ -34,11 +35,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-
-// Normaliza "29,90" → "29.90" para o backend
-function normalizePrice(raw: string) {
-  return raw.replace(',', '.')
-}
 
 export default function SkusPage() {
   const { productId } = useParams<{ productId: string }>()
@@ -80,7 +76,7 @@ export default function SkusPage() {
       api.post<Sku>(`/skus/product/${productId}`, {
         ...d,
         sku: d.sku || undefined, // sem código, a API gera um
-        price: parseFloat(normalizePrice(d.price)),
+        price: parsePrice(d.price),
       }),
     onSuccess: () => {
       invalidate()
@@ -92,7 +88,7 @@ export default function SkusPage() {
 
   const updateMutation = useMutation({
     mutationFn: (d: SkuFormData) =>
-      api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: parseFloat(normalizePrice(d.price)) }),
+      api.put<Sku>(`/skus/${editSku!.id}`, { ...d, price: parsePrice(d.price) }),
     onSuccess: (sku) => {
       invalidate()
       queryClient.invalidateQueries({ queryKey: ['sku', sku.id] })

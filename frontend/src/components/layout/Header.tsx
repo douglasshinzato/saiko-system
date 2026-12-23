@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Calculator, ScanBarcode, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
+import { Calculator, ScanBarcode, Tags, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -18,6 +18,7 @@ import { ThemeToggle } from './ThemeToggle'
 const navLinks = [
   { to: '/scanner', label: 'Scanner', icon: ScanBarcode, adminOnly: false },
   { to: '/admin/products', label: 'Produtos', icon: Package, adminOnly: false },
+  { to: '/label-orders', label: 'Etiquetas', icon: Tags, adminOnly: false },
   { to: '/admin/calculator', label: 'Calculadora', icon: Calculator, adminOnly: true },
   { to: '/admin/users', label: 'Usuários', icon: Users, adminOnly: true },
 ]
@@ -30,31 +31,33 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4">
-        {/* Logo */}
+        {/* Logo: some no celular, onde os ícones do menu ocupam a largura toda */}
         <Link
           to="/scanner"
           aria-label="Saiko"
-          className="flex items-center gap-2 font-bold text-lg tracking-tight"
+          className="hidden items-center gap-2 font-bold text-lg tracking-tight sm:flex"
         >
           <ScanBarcode className="h-5 w-5 text-primary" />
-          <span className="hidden sm:inline">Saiko</span>
+          <span>Saiko</span>
         </Link>
 
-        <Separator orientation="vertical" className="h-5" />
+        <Separator orientation="vertical" className="hidden h-5 sm:block" />
 
         {/* Nav links */}
-        <nav className="flex items-center gap-1">
+        <nav className="flex items-center sm:gap-1">
           {navLinks
             .filter((link) => !link.adminOnly || isAdmin)
             .map(({ to, label, icon: Icon }) => (
               <Link key={to} to={to}>
                 <Button
+                  title={label}
+                  aria-label={label}
                   variant={pathname.startsWith(to) ? 'secondary' : 'ghost'}
                   size="sm"
                   className="gap-2 px-2 sm:px-3"
                 >
                   <Icon className="h-4 w-4" />
-                  <span className="hidden sm:inline">{label}</span>
+                  <span className="hidden lg:inline">{label}</span>
                 </Button>
               </Link>
             ))}
@@ -64,7 +67,7 @@ export function Header() {
         <div className="flex-1" />
 
         {/* Right side */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center sm:gap-2">
           <ThemeToggle />
 
           <DropdownMenu>

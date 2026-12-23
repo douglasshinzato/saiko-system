@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, History } from 'lucide-react'
 import { api } from '@/lib/api'
-import { formatPrice, type PriceChange, type Sku } from '@/types/api'
+import { formatDateTime, formatPrice, type PriceChange, type Sku } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,9 +13,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-
-const formatDate = (date: string) =>
-  new Date(date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
 export function PriceHistoryDialog({ sku, name }: { sku: Sku; name: string }) {
   const [open, setOpen] = useState(false)
@@ -67,7 +64,7 @@ export function PriceHistoryDialog({ sku, name }: { sku: Sku; name: string }) {
                   <span className="font-semibold">{formatPrice(change.newPrice)}</span>
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {formatDate(change.createdAt)} · {change.changedBy}
+                  {formatDateTime(change.createdAt)} · {change.changedBy}
                 </p>
               </li>
             ))}
