@@ -157,3 +157,14 @@ describe('outras contas', () => {
     await waitFor(() => expect(screen.queryByText('João')).toBeNull())
   })
 })
+
+it('a conta inicial não pode ser rebaixada nem excluída por outro admin', async () => {
+  await openPage([conceicao, { ...joao, role: 'ADMIN', isInitial: true }])
+  screen.getByText('joao · conta inicial')
+  screen.getByRole('button', { name: 'Redefinir senha de João' })
+  expect(screen.queryByRole('button', { name: 'Excluir João' })).toBeNull()
+
+  await clickButton('Editar João')
+  screen.getByText('A conta inicial é sempre administradora.')
+  expect(screen.getByRole<HTMLButtonElement>('combobox').disabled).toBe(true)
+})
