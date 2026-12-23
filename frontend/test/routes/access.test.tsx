@@ -9,13 +9,19 @@ import { json, mockApi } from '../helpers/api'
 import { type TestUser, admin, employee, saveSession } from '../helpers/auth'
 
 const adminPaths = ['/admin/calculator', '/admin/users']
-const catalogPaths = ['/admin/products', '/admin/products/p1/skus', '/admin/skus/s1/barcodes']
+const openPaths = [
+  '/label-orders',
+  '/admin/products',
+  '/admin/products/p1/skus',
+  '/admin/skus/s1/barcodes',
+]
 
 // Usa as rotas reais do app. As telas podem carregar vazias: aqui só importa aonde a pessoa chega.
 async function open(path: string, currentUser?: TestUser) {
   mockApi({
     'GET /auth/me': () => json(currentUser),
     'GET /products': () => json({ products: [], total: 0, totalPages: 0 }),
+    'GET /label-orders': () => json({ orders: [], total: 0, totalPages: 0 }),
     'GET /users': () => json([]),
     'GET /skus/product/p1': () => json([]),
     'GET /barcodes/sku/s1': () => json([]),
@@ -36,7 +42,7 @@ const waitForUser = () =>
   waitFor(() => expect(queryClient.isFetching({ queryKey: ['me'] })).toBe(0))
 
 describe('sem login', () => {
-  it.each(['/', '/scanner', '/nao-existe', ...adminPaths, ...catalogPaths])(
+  it.each(['/', '/scanner', '/nao-existe', ...adminPaths, ...openPaths])(
     '%s leva ao login',
     async (path) => {
       await open(path)
@@ -52,7 +58,7 @@ describe('colaborador', () => {
     await expectPath('/scanner')
   })
 
-  it.each(catalogPaths)('abre %s', async (path) => {
+  it.each(openPaths)('abre %s', async (path) => {
     saveSession(employee)
     await open(path, employee)
     await waitForUser()
@@ -70,7 +76,7 @@ describe('colaborador', () => {
 })
 
 describe('administrador', () => {
-  it.each(['/scanner', ...adminPaths, ...catalogPaths])('abre %s', async (path) => {
+  it.each(['/scanner', ...adminPaths, ...openPaths])('abre %s', async (path) => {
     saveSession(admin)
     await open(path, admin)
     await waitForUser()

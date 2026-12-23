@@ -1,0 +1,209 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import LabelOrdersPage from '@/pages/LabelOrdersPage'
+import type { LabelOrder } from '@/types/api'
+import { json, mockApi } from '../helpers/api'
+import { type TestUser, admin, employee, saveSession } from '../helpers/auth'
+import { clickButton, fill, renderPage } from '../helpers/page'
+
+const toastError = vi.spyOn(toast, 'error')
+beforeEach(() => toastError.mockClear())
+
+const order = (data: Partial<LabelOrder> = {}): LabelOrder => ({
+  id: 'o1',
+  productName: 'Chinu Sure #7',
+  details: 'Azul',
+  price: '100',
+  newPrice: null,
+  quantity: 4,
+  status: 'PENDING',
+  notes: '',
+  userId: employee.id,
+  requestedBy: employee.name,
+  createdAt: '2026-01-15T12:00:00.000Z',
+  closedAt: null,
+  ...data,
+})
+
+function openPage(
+  user: TestUser,
+  orders: LabelOrder[],
+  handlers: Parameters<typeof mockApi>[0] = {},
+  path = '/label-orders',
+) {
+  saveSession(user)
+  const queries: string[] = []
+  mockApi({
+    'GET /auth/me': () => json(user),
+    'GET /label-orders': (_body, query) => {
+      queries.push(query!.toString())
+      const status = query!.get('status')
+      const found = orders.filter((o) => !status || o.status === status)
+      return json({ orders: found, total: found.length, totalPages: 1 })
+    },
+    ...handlers,
+  })
+  renderPage(path, { '/label-orders': <LabelOrdersPage /> })
+  return queries
+}
+
+const buttonNames = () => screen.getAllByRole('button').map((button) => button.textContent)
+const choose = async (label: string, option: string) => {
+  await userEvent.click(screen.getByRole('combobox', { name: label }))
+  await userEvent.click(await screen.findByRole('option', { name: option }))
+}
+
+describe('lista', () => {
+  it('o administrador começa pelos pendentes', async () => {
+    const done = order({ id: 'o2', productName: 'Vara', status: 'COMPLETED' })
+    openPage(admin, [order(), done])
+    await screen.findByText('Chinu Sure #7')
+    expect(screen.queryByText('Vara')).toBeNull()
+  })
+
+  it('o colaborador vê todos os seus pedidos, com o status', async () => {
+    const queries = openPage(employee, [
+      order(),
+      order({ id: 'o2', status: 'COMPLETED', notes: 'Na gaveta' }),
+      order({ id: 'o3', status: 'CANCELLED' }),
+    ])
+    await screen.findByText('Pendente')
+    screen.getByText('Concluído')
+    screen.getByText('Cancelado')
+    screen.getByText('Observações: Na gaveta')
+    expect(queries).toEqual(['page=1&search='])
+  })
+
+  it('filtra pelo status', async () => {
+    const queries = openPage(admin, [order({ status: 'COMPLETED' })])
+    await screen.findByText('Nenhum pedido encontrado.')
+    await choose('Status', 'Concluídos')
+    await screen.findByText('Chinu Sure #7')
+    await choose('Status', 'Todos')
+    await waitFor(() => expect(queries.at(-1)).toBe('page=1&search='))
+    expect(queries).toContain('page=1&search=&status=COMPLETED')
+  })
+
+  it('mostra o erro da API', async () => {
+    openPage(admin, [], { 'GET /label-orders': () => json({ message: 'Sem acesso.' }, 403) })
+    await screen.findByText('Sem acesso.')
+  })
+})
+
+describe('ações disponíveis', () => {
+  it.each([
+    ['colaborador, no próprio pedido', employee, order(), ['Editar', 'Cancelar']],
+    ['administrador, no pedido de outra pessoa', admin, order(), ['Concluir', 'Cancelar']],
+    [
+      'administrador, no próprio pedido',
+      admin,
+      order({ userId: admin.id }),
+      ['Concluir', 'Editar', 'Cancelar'],
+    ],
+    ['colaborador, em um pedido encerrado', employee, order({ status: 'COMPLETED' }), ['Refazer']],
+  ])('%s', async (_case, user, data, actions) => {
+    openPage(user, [data], {}, '/label-orders?status=ALL')
+    await screen.findByText('Chinu Sure #7')
+    await waitFor(() =>
+      expect(buttonNames().map((name) => name?.trim())).toEqual(['Novo pedido', ...actions]),
+    )
+  })
+})
+
+describe('formulário', () => {
+  it('envia um pedido novo', async () => {
+    const create = vi.fn((_body: unknown) => json(order(), 201))
+    openPage(employee, [], { 'POST /label-orders': create })
+    await clickButton('Novo pedido')
+    await fill('Nome do produto', ' Vara ')
+    await fill('Preço atual (R$)', '37,90')
+    await fill('Etiquetas', '6')
+    await choose('Precisa de reajuste?', 'Sim, aumentar 20%')
+    await clickButton('Enviar pedido')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(create.mock.calls[0]![0]).toEqual({
+      productName: 'Vara',
+      details: '',
+      price: 37.9,
+      needsPriceUpdate: true,
+      quantity: 6,
+    })
+  })
+
+  it('exige nome, preço, resposta sobre o reajuste e quantidade válida', async () => {
+    openPage(employee, [])
+    await clickButton('Novo pedido')
+    await fill('Etiquetas', '1001')
+    await clickButton('Enviar pedido')
+    await screen.findByText('Obrigatório')
+    screen.getByText('Preço inválido (ex: 29,90)')
+    screen.getByText('Escolha uma opção')
+    screen.getByText('Quantidade de 1 a 1.000')
+  })
+
+  it('edita com os dados atuais preenchidos', async () => {
+    const update = vi.fn((_body: unknown) => json(order()))
+    openPage(employee, [order({ price: '29.9', newPrice: '35.88' })], {
+      'PUT /label-orders/o1': update,
+    })
+    await clickButton('Editar')
+    await fill('Etiquetas', '9')
+    await clickButton('Salvar')
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0]![0]).toEqual({
+      productName: 'Chinu Sure #7',
+      details: 'Azul',
+      price: 29.9,
+      needsPriceUpdate: true,
+      quantity: 9,
+    })
+  })
+
+  it('refazer cria outro pedido', async () => {
+    const create = vi.fn((_body: unknown) => json(order(), 201))
+    openPage(employee, [order({ status: 'COMPLETED' })], { 'POST /label-orders': create })
+    await clickButton('Refazer')
+    await clickButton('Enviar pedido')
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    expect(create.mock.calls[0]![0]).toMatchObject({ price: 100, needsPriceUpdate: false })
+  })
+})
+
+describe('concluir e cancelar', () => {
+  it('mostra os três preços a partir do valor reajustado e conclui com as observações', async () => {
+    const complete = vi.fn((_body: unknown) => json(order({ status: 'COMPLETED' })))
+    openPage(admin, [order({ newPrice: '120' })], { 'POST /label-orders/o1/complete': complete })
+    await clickButton('Concluir')
+    const dialog = within(await screen.findByRole('dialog'))
+    dialog.getByText('4 etiquetas (2 fileiras) · João')
+    dialog.getByText(/150,00/)
+    dialog.getByText(/127,50/)
+    await fill('Observações (opcional)', 'Na gaveta')
+    await clickButton('Marcar como concluído')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(complete.mock.calls[0]![0]).toEqual({ notes: 'Na gaveta' })
+  })
+
+  it('copia o nome em maiúsculas', async () => {
+    const user = userEvent.setup()
+    openPage(admin, [order()])
+    await user.click(await screen.findByRole('button', { name: 'Concluir' }))
+    await user.click(screen.getByRole('button', { name: 'Copiar nome em maiúsculas' }))
+    expect(await navigator.clipboard.readText()).toBe('CHINU SURE #7')
+  })
+
+  it('cancela depois da confirmação e, se alguém já encerrou o pedido, atualiza a lista', async () => {
+    const cancel = vi.fn(() => json({ message: 'Este pedido já foi concluído ou cancelado.' }, 409))
+    const queries = openPage(employee, [order()], { 'POST /label-orders/o1/cancel': cancel })
+    await clickButton('Cancelar')
+    expect(cancel).not.toHaveBeenCalled()
+    const before = queries.length
+    await clickButton('Cancelar pedido')
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('Este pedido já foi concluído ou cancelado.'),
+    )
+    await waitFor(() => expect(queries.length).toBeGreaterThan(before))
+  })
+})

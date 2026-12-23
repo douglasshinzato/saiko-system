@@ -48,7 +48,7 @@ describe('CalculatorPage', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('negado'))
     await fill(FIELD, '10')
     await clickButton('Copiar Débito')
-    await screen.findByText('Não foi possível copiar o preço.')
+    await screen.findByText('Não foi possível copiar.')
   })
 
   it.each([

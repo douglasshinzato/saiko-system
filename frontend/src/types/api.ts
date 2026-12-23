@@ -57,6 +57,37 @@ export interface LookupResult {
   }
 }
 
+export type LabelOrderStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED'
+
+export interface LabelOrder {
+  id: string
+  productName: string
+  details: string
+  price: string
+  newPrice: string | null // só em pedido com reajuste, calculado pela API
+  quantity: number
+  status: LabelOrderStatus
+  notes: string
+  userId: string | null // null se a conta foi excluída
+  requestedBy: string
+  createdAt: string
+  closedAt: string | null
+}
+
+export interface LabelOrderList {
+  orders: LabelOrder[] // só a página pedida
+  total: number
+  totalPages: number
+}
+
+export interface LabelOrderInput {
+  productName: string
+  details: string
+  price: number
+  needsPriceUpdate: boolean
+  quantity: number
+}
+
 export interface User {
   id: string
   name: string
@@ -83,3 +114,6 @@ export function formatPrice(price: string | number): string {
     currency: 'BRL',
   }).format(Number(price))
 }
+
+export const formatDateTime = (date: string) =>
+  new Date(date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })

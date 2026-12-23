@@ -6,6 +6,7 @@ import { Layout } from '@/components/layout/Layout'
 // Lazy loading para reduzir bundle inicial
 const LoginPage = lazy(() => import('../pages/LoginPage'))
 const ScannerPage = lazy(() => import('../pages/ScannerPage'))
+const LabelOrdersPage = lazy(() => import('../pages/LabelOrdersPage'))
 const ProductsPage = lazy(() => import('../pages/admin/ProductsPage'))
 const SkusPage = lazy(() => import('../pages/admin/SkusPage'))
 const BarcodesPage = lazy(() => import('../pages/admin/BarcodesPage'))
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { path: '/scanner', element: withSuspense(ScannerPage) },
+          { path: '/label-orders', element: withSuspense(LabelOrdersPage) },
           // Colaboradores só consultam: as telas escondem as ações e a API as recusa
           { path: '/admin/products', element: withSuspense(ProductsPage) },
           { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
