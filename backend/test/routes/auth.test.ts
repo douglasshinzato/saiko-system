@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../../src/app.js'
 import { prisma } from '../../src/lib/prisma.js'
 import { DEFAULT_PASSWORD, authHeaders, bearer, createUser } from '../helpers/users.js'
@@ -54,6 +54,67 @@ describe('POST /auth/login', () => {
     { username: 'joao' },
   ])('recusa dados incompletos: %j', async (payload) => {
     expect((await login(payload)).statusCode).toBe(400)
+  })
+})
+
+describe('limite de senhas erradas', () => {
+  const fail = (username: string) => login({ username, password: 'errada' })
+  const failFiveTimes = async (username: string) => {
+    for (let i = 0; i < 5; i++) expect((await fail(username)).statusCode).toBe(401)
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('bloqueia o usuário por 15 minutos, até para a senha certa, sem afetar os outros', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await createUser({ username: 'ana' })
+    await createUser({ username: 'bia' })
+    await failFiveTimes('ana')
+
+    const right = { username: 'ana', password: DEFAULT_PASSWORD }
+    const blocked = await login(right)
+    expect(blocked.statusCode).toBe(429)
+    expect(blocked.json().message).toMatch(/15 minutos/)
+    expect((await login({ ...right, username: 'bia' })).statusCode).toBe(200)
+
+    vi.advanceTimersByTime(14 * 60_000)
+    expect((await login(right)).statusCode).toBe(429)
+    vi.advanceTimersByTime(60_000)
+    expect((await login(right)).statusCode).toBe(200)
+  })
+
+  it('entrar com a senha certa zera a contagem', async () => {
+    await createUser({ username: 'caio' })
+    for (let i = 0; i < 4; i++) await fail('caio')
+    expect((await login({ username: 'caio', password: DEFAULT_PASSWORD })).statusCode).toBe(200)
+    await failFiveTimes('caio')
+  })
+
+  it('vale também para um usuário inexistente, para não revelar quais existem', async () => {
+    await failFiveTimes('ninguem')
+    expect((await fail('ninguem')).statusCode).toBe(429)
+  })
+
+  it('tentativas simultâneas não passam do limite', async () => {
+    await createUser({ username: 'davi' })
+    const codes = (await Promise.all(Array.from({ length: 12 }, () => fail('davi')))).map(
+      (response) => response.statusCode,
+    )
+    expect(codes.filter((code) => code === 401)).toHaveLength(5)
+    expect(codes.filter((code) => code === 429)).toHaveLength(7)
+  })
+
+  it('redefinir a senha pelo administrador libera o usuário', async () => {
+    const admin = await createUser({ username: 'chefe', role: 'ADMIN' })
+    const user = await createUser({ username: 'elis' })
+    await failFiveTimes('elis')
+    const reset = await app.inject({
+      method: 'PUT',
+      url: `/users/${user.id}`,
+      headers: authHeaders(app, admin),
+      payload: { password: 'nova-senha' },
+    })
+    expect(reset.statusCode).toBe(200)
+    expect((await login({ username: 'elis', password: 'nova-senha' })).statusCode).toBe(200)
   })
 })
 

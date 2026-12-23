@@ -55,6 +55,7 @@ describe('CalculatorPage', () => {
     ['abc', 'Preço inválido (ex: 29,90)'],
     ['1.000,00', 'Preço inválido (ex: 29,90)'],
     ['0', 'Preço inválido: deve ser maior que zero'],
+    ['1000000', 'Preço inválido: o máximo é 999999,99'],
   ])('recusa "%s", mas só avisa ao sair do campo', async (text, message) => {
     await fill(FIELD, text)
     expect(screen.queryByText(message)).toBeNull()

@@ -2,12 +2,19 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import bcrypt from 'bcryptjs'
 import { prisma } from '../lib/prisma.js'
 import { requireAuth } from '../hooks/requireAuth.js'
+import { BLOCK_MINUTES, clearLoginAttempts, startLoginAttempt } from '../lib/loginAttempts.js'
 import { signSessionToken } from '../lib/session.js'
 import { changePasswordSchema, loginSchema } from '../schemas/auth.js'
 
 export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post('/login', { schema: { body: loginSchema } }, async (request, reply) => {
     const { username, password } = request.body
+
+    if (!startLoginAttempt(username)) {
+      return reply.status(429).send({
+        message: `Muitas senhas erradas. Tente de novo em ${BLOCK_MINUTES} minutos ou peça a um administrador para redefinir a sua senha.`,
+      })
+    }
 
     const user = await prisma.user.findUnique({ where: { username } })
     if (!user) {
@@ -19,6 +26,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       return reply.status(401).send({ message: 'Credenciais inválidas.' })
     }
 
+    clearLoginAttempts(username)
     const token = signSessionToken(app, user)
 
     return reply.send({ token, user: { id: user.id, name: user.name, role: user.role } })

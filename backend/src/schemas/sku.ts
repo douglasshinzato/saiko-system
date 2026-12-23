@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { priceSchema } from './price.js'
 
 export const createSkuSchema = z.object({
   sku: z.string().trim().min(1, 'Código SKU obrigatório').optional(), // sem ele, a API gera um
   description: z.string().trim().min(1, 'Descrição obrigatória'),
-  price: z.number().positive('Preço deve ser positivo'),
+  price: priceSchema,
 })
 
 export const updateSkuSchema = createSkuSchema.partial()
