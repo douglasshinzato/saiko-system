@@ -41,7 +41,7 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **UI e Estilização:** Tailwind CSS 4 + `shadcn/ui` + `lucide-react` + `sonner`.
 - **Scanner e PWA:** `html5-qrcode`, `vite-plugin-pwa` e `@vite/plugin-basic-ssl` (HTTPS local obrigatório para acesso à câmera em dispositivos móveis).
 - **Lint:** `oxlint`.
-- **Testes:** Vitest com `jsdom`, em `frontend/test/`, configurado em `vitest.config.ts` (sem PWA nem HTTPS). A API é simulada; os testes não precisam do backend.
+- **Testes:** Vitest com `jsdom` e Testing Library, em `frontend/test/`, configurado em `vitest.config.ts` (sem PWA nem HTTPS). A API é simulada; os testes não precisam do backend.
 
 ---
 

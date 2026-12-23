@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
+    setupFiles: ['test/setup.ts'],
     env: { VITE_API_URL: 'http://api.test' },
     unstubGlobals: true,
   },
