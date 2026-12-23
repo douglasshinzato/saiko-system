@@ -8,6 +8,7 @@ import { router } from '@/routes'
 import { json, mockApi } from '../helpers/api'
 import { type TestUser, admin, employee, saveSession } from '../helpers/auth'
 
+const adminPaths = ['/admin/calculator', '/admin/users']
 const catalogPaths = ['/admin/products', '/admin/products/p1/skus', '/admin/skus/s1/barcodes']
 
 // Usa as rotas reais do app. As telas podem carregar vazias: aqui só importa aonde a pessoa chega.
@@ -35,7 +36,7 @@ const waitForUser = () =>
   waitFor(() => expect(queryClient.isFetching({ queryKey: ['me'] })).toBe(0))
 
 describe('sem login', () => {
-  it.each(['/', '/scanner', '/nao-existe', '/admin/users', ...catalogPaths])(
+  it.each(['/', '/scanner', '/nao-existe', ...adminPaths, ...catalogPaths])(
     '%s leva ao login',
     async (path) => {
       await open(path)
@@ -45,7 +46,7 @@ describe('sem login', () => {
 })
 
 describe('colaborador', () => {
-  it.each(['/', '/login', '/nao-existe', '/admin/users'])('%s leva ao scanner', async (path) => {
+  it.each(['/', '/login', '/nao-existe', ...adminPaths])('%s leva ao scanner', async (path) => {
     saveSession(employee)
     await open(path, employee)
     await expectPath('/scanner')
@@ -58,17 +59,18 @@ describe('colaborador', () => {
     await expectPath(path)
   })
 
-  it('vê Produtos no menu, mas não Usuários', async () => {
+  it('vê Produtos no menu, mas não Calculadora nem Usuários', async () => {
     saveSession(employee)
     await open('/scanner', employee)
     await screen.findByRole('link', { name: 'Produtos' })
     await waitForUser()
+    expect(screen.queryByRole('link', { name: 'Calculadora' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Usuários' })).toBeNull()
   })
 })
 
 describe('administrador', () => {
-  it.each(['/scanner', '/admin/users', ...catalogPaths])('abre %s', async (path) => {
+  it.each(['/scanner', ...adminPaths, ...catalogPaths])('abre %s', async (path) => {
     saveSession(admin)
     await open(path, admin)
     await waitForUser()

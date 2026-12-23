@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ScanBarcode, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
+import { Calculator, ScanBarcode, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -18,6 +18,7 @@ import { ThemeToggle } from './ThemeToggle'
 const navLinks = [
   { to: '/scanner', label: 'Scanner', icon: ScanBarcode, adminOnly: false },
   { to: '/admin/products', label: 'Produtos', icon: Package, adminOnly: false },
+  { to: '/admin/calculator', label: 'Calculadora', icon: Calculator, adminOnly: true },
   { to: '/admin/users', label: 'Usuários', icon: Users, adminOnly: true },
 ]
 
@@ -50,7 +51,7 @@ export function Header() {
                 <Button
                   variant={pathname.startsWith(to) ? 'secondary' : 'ghost'}
                   size="sm"
-                  className="gap-2"
+                  className="gap-2 px-2 sm:px-3"
                 >
                   <Icon className="h-4 w-4" />
                   <span className="hidden sm:inline">{label}</span>

@@ -10,9 +10,10 @@ Projetado para eliminar a dependência de consultas manuais, anotações física
 
 - **Leitor de Código de Barras via Câmera:** leitura rápida no navegador usando `html5-qrcode`, com fallback para digitação manual.
 - **Gestão de Catálogo (Admin):** CRUD completo de Produtos, SKUs (grupos de preço) e Códigos de Barras.
+- **Calculadora de Etiquetas (Admin):** calcula, a partir do preço no débito, os três preços da etiqueta (6x, crédito à vista e débito) e copia cada um.
 - **Gestão de Usuários (Admin):** criação, edição, redefinição de senha e exclusão de contas. Não há cadastro público; cada pessoa pode trocar a própria senha.
 - **Controle de Acesso por Papéis (RBAC):**
-  - `ADMIN`: acesso completo ao scanner e ao gerenciamento de produtos, SKUs, códigos de barras e usuários.
+  - `ADMIN`: acesso completo ao scanner e ao gerenciamento de produtos, SKUs, códigos de barras e usuários, além da calculadora de etiquetas.
   - `COLABORADOR`: consulta de preços via scanner ou busca manual, consulta do catálogo (produtos, SKUs e códigos de barras, sem criar, editar ou excluir) e troca da própria senha.
 - **PWA Instalável:** suporte a instalação em dispositivos móveis e desktop (`vite-plugin-pwa`), além de alternância entre temas **Light**, **Dark** e **System**.
 
