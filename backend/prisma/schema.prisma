@@ -20,15 +20,16 @@ model Product {
 }
 
 model Sku {
-  id          String    @id @default(uuid())
-  productId   String
-  product     Product   @relation(fields: [productId], references: [id])
-  sku         String
-  description String
-  price       Decimal   @db.Decimal(10, 2)
-  barcodes    Barcode[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id           String        @id @default(uuid())
+  productId    String
+  product      Product       @relation(fields: [productId], references: [id])
+  sku          String
+  description  String
+  price        Decimal       @db.Decimal(10, 2)
+  barcodes     Barcode[]
+  priceChanges PriceChange[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 }
 
 model Barcode {
@@ -37,6 +38,18 @@ model Barcode {
   sku       Sku      @relation(fields: [skuId], references: [id])
   barcode   String   @unique
   createdAt DateTime @default(now())
+}
+
+model PriceChange {
+  id        String   @id @default(uuid())
+  skuId     String
+  sku       Sku      @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  oldPrice  Decimal  @db.Decimal(10, 2)
+  newPrice  Decimal  @db.Decimal(10, 2)
+  changedBy String // nome na data da mudança: continua legível se a conta for excluída
+  createdAt DateTime @default(now())
+
+  @@index([skuId, createdAt])
 }
 
 model User {

@@ -226,3 +226,46 @@ describe('espaços em volta do código', () => {
     expect((await post(product.id, { ...sku, description: '  ' })).statusCode).toBe(400)
   })
 })
+
+describe('histórico de preço', () => {
+  const history = (id: string) =>
+    app.inject({ method: 'GET', url: `/skus/${id}/price-history`, headers })
+
+  it('registra cada mudança com os dois preços e quem alterou, da mais recente para a mais antiga', async () => {
+    const sku = await createSku((await createProduct()).id, { price: 29.9 })
+    await put(sku.id, { price: 35 })
+    await put(sku.id, { price: 32.5 })
+
+    const response = await history(sku.id)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject([
+      { oldPrice: '35', newPrice: '32.5', changedBy: 'admin' },
+      { oldPrice: '29.9', newPrice: '35', changedBy: 'admin' },
+    ])
+  })
+
+  it('não registra quando o preço continua o mesmo', async () => {
+    const sku = await createSku((await createProduct()).id, { price: 29.9 })
+    await put(sku.id, { price: 29.9, description: '#8' })
+    await put(sku.id, { description: '#9' })
+    expect((await history(sku.id)).json()).toEqual([])
+  })
+
+  it('não mistura o histórico de SKUs diferentes', async () => {
+    const product = await createProduct()
+    const changed = await createSku(product.id, { sku: 'A' })
+    const other = await createSku(product.id, { sku: 'B' })
+    await put(changed.id, { price: 50 })
+    expect((await history(other.id)).json()).toEqual([])
+  })
+
+  it.each(['SKU', 'produto'])('é apagado junto com o %s', async (target) => {
+    const product = await createProduct()
+    const sku = await createSku(product.id)
+    await put(sku.id, { price: 50 })
+    const url = target === 'SKU' ? `/skus/${sku.id}` : `/products/${product.id}`
+    expect((await app.inject({ method: 'DELETE', url, headers })).statusCode).toBe(204)
+    expect(await prisma.priceChange.count()).toBe(0)
+  })
+})

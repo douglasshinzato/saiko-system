@@ -145,6 +145,8 @@ npm run format
 - **Backend:** Render (Web Service Node.js)
 - **Banco de Dados:** Neon (PostgreSQL gerenciado)
 
+O deploy não aplica migrations. Quando um pull request trouxer uma, aplique-a na Neon **antes** do merge, com `npm run db:migrate` e a `DATABASE_URL` de produção.
+
 ## Padrões e Diretrizes
 
 As convenções arquiteturais, regras de negócio e padrões de contribuição (incluindo [Conventional Commits](https://www.conventionalcommits.org/) e diretrizes de UI com `shadcn/ui`) estão descritas em [AGENTS.md](./AGENTS.md).

@@ -36,6 +36,7 @@ const adminRoutes = [
   ['DELETE', `/products/${ID}`],
   ['POST', `/skus/product/${ID}`],
   ['PUT', `/skus/${ID}`],
+  ['GET', `/skus/${ID}/price-history`],
   ['DELETE', `/skus/${ID}`],
   ['POST', `/barcodes/sku/${ID}`],
   ['DELETE', `/barcodes/${ID}`],
