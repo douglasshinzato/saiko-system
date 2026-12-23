@@ -1,0 +1,32 @@
+# Atualizações de dependências: as menores vêm juntas, as de versão principal em PRs separados.
+# Correções de segurança não esperam o agendamento (dependem de "Dependabot security updates",
+# em Settings > Advanced Security).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ['/', '/backend', '/frontend']
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      # Acompanha a versão do Node do projeto
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # As versões 30+ exigem um Node acima do mínimo do projeto
+      - dependency-name: jsdom
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']

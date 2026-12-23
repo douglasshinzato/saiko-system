@@ -6,6 +6,10 @@
   # Pasta que será servida (relativa à pasta base)
   publish = "dist"
 
+[build.environment]
+  # Mesma versão do .nvmrc, que o Netlify só lê dentro da pasta base
+  NODE_VERSION = "24"
+
 [[redirects]]
   # Redirecionamento mágico para SPA (React Router)
   from = "/*"

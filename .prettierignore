@@ -1,0 +1,10 @@
+dist
+package-lock.json
+cspell-words.txt
+
+# Gerados pelas CLIs do shadcn e do Prisma
+frontend/src/components/ui
+backend/prisma/migrations
+
+# Textos escritos à mão
+*.md
