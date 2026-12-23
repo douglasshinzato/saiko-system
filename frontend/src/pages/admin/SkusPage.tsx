@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { Plus, Pencil, Trash2, Barcode, ArrowLeft, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Barcode, ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
@@ -14,9 +11,8 @@ import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } fro
 import { SortMenu } from '@/components/SortMenu'
 import { EditProductDialog } from '@/components/products/EditProductDialog'
 import { PriceHistoryDialog } from '@/components/skus/PriceHistoryDialog'
+import { SkuForm, type SkuFormData } from '@/components/skus/SkuForm'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -38,58 +34,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-
-const skuSchema = z.object({
-  sku: z.string().trim().min(1, 'Obrigatório'),
-  description: z.string().trim().min(1, 'Obrigatório'),
-  price: z
-    .string()
-    .trim()
-    .regex(/^\d+([.,]\d{1,2})?$/, 'Preço inválido (ex: 29,90)')
-    .refine((price) => /[1-9]/.test(price), 'Preço inválido: deve ser maior que zero'),
-})
-
-type SkuFormData = z.infer<typeof skuSchema>
-
-function SkuForm({
-  defaultValues,
-  onSubmit,
-  isLoading,
-}: {
-  defaultValues?: SkuFormData
-  onSubmit: (d: SkuFormData) => void
-  isLoading: boolean
-}) {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<SkuFormData>({ resolver: zodResolver(skuSchema), defaultValues })
-  return (
-    <form id="sku-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="sku-code">Código SKU</Label>
-        <Input id="sku-code" placeholder="ex: CALCA-FLEX-P-GG" {...register('sku')} />
-        {errors.sku && <p className="text-sm text-destructive">{errors.sku.message}</p>}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="sku-description">Descrição</Label>
-        <Input id="sku-description" placeholder="ex: P ao GG" {...register('description')} />
-        {errors.description && (
-          <p className="text-sm text-destructive">{errors.description.message}</p>
-        )}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="sku-price">Preço (R$)</Label>
-        <Input id="sku-price" placeholder="ex: 89,90" {...register('price')} />
-        {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
-      </div>
-      <Button id="sku-form-submit" type="submit" className="w-full" disabled={isLoading}>
-        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar
-      </Button>
-    </form>
-  )
-}
 
 // Normaliza "29,90" → "29.90" para o backend
 function normalizePrice(raw: string) {
@@ -135,6 +79,7 @@ export default function SkusPage() {
     mutationFn: (d: SkuFormData) =>
       api.post<Sku>(`/skus/product/${productId}`, {
         ...d,
+        sku: d.sku || undefined, // sem código, a API gera um
         price: parseFloat(normalizePrice(d.price)),
       }),
     onSuccess: () => {
@@ -235,7 +180,11 @@ export default function SkusPage() {
               <DialogHeader>
                 <DialogTitle>Novo SKU</DialogTitle>
               </DialogHeader>
-              <SkuForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
+              <SkuForm
+                productId={productId!}
+                onSubmit={createMutation.mutate}
+                isLoading={createMutation.isPending}
+              />
             </DialogContent>
           </Dialog>
         )}

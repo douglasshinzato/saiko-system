@@ -16,7 +16,9 @@ beforeEach(async () => {
 })
 afterAll(() => app.close())
 
-const DUPLICATE = { message: 'Já existe um SKU com este código neste produto.' }
+const duplicate = (sku: string) => ({
+  message: `O código "${sku}" já está em uso no SKU Chinu Sure #7.`,
+})
 const NOT_FOUND = { message: 'SKU não encontrado.' }
 
 const get = (url: string) => app.inject({ method: 'GET', url, headers })
@@ -92,16 +94,29 @@ describe('POST /skus/product/:productId', () => {
     const response = await post(product.id, payload)
 
     expect(response.statusCode).toBe(409)
-    expect(response.json()).toEqual(DUPLICATE)
+    expect(response.json()).toEqual(duplicate('CS-7'))
     expect(await prisma.sku.count()).toBe(1)
   })
 
-  it('aceita o mesmo código em outro produto', async () => {
-    const other = await createProduct({ name: 'Outro' })
-    await createSku(other.id, { sku: 'CS-7' })
-    const product = await createProduct()
+  it.each(['CS-7', 'cs-7'])('recusa "%s", já usado em outro produto', async (code) => {
+    await createSku((await createProduct()).id, { sku: 'CS-7' })
+    const product = await createProduct({ name: 'Outro' })
 
-    expect((await post(product.id, payload)).statusCode).toBe(201)
+    const response = await post(product.id, { ...payload, sku: code })
+
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toEqual(duplicate('CS-7'))
+  })
+
+  it.each([
+    ['A_1', 'AB1'],
+    ['50%', '500'],
+    ['A\\1', 'A1'],
+  ])('"%s" não é confundido com "%s", mas é recusado se repetido', async (code, other) => {
+    const product = await createProduct()
+    await createSku(product.id, { sku: other })
+    expect((await post(product.id, { ...payload, sku: code })).statusCode).toBe(201)
+    expect((await post(product.id, { ...payload, sku: code.toLowerCase() })).statusCode).toBe(409)
   })
 
   it('responde 404 quando o produto não existe', async () => {
@@ -148,22 +163,31 @@ describe('PUT /skus/:id', () => {
     const response = await put(sku.id, { sku: 'A' })
 
     expect(response.statusCode).toBe(409)
-    expect(response.json()).toEqual(DUPLICATE)
+    expect(response.json()).toEqual(duplicate('A'))
     expect((await prisma.sku.findUniqueOrThrow({ where: { id: sku.id } })).sku).toBe('B')
+  })
+
+  it('recusa trocar para um código de outro produto, mesmo com outras maiúsculas', async () => {
+    await createSku((await createProduct()).id, { sku: 'A' })
+    const sku = await createSku((await createProduct({ name: 'Outro' })).id, { sku: 'B' })
+    expect((await put(sku.id, { sku: 'a' })).statusCode).toBe(409)
+  })
+
+  it('aceita mudar só as maiúsculas do próprio código', async () => {
+    const sku = await createSku((await createProduct()).id, { sku: 'cs-7' })
+    expect((await put(sku.id, { sku: 'CS-7' })).statusCode).toBe(200)
+  })
+
+  it('SKUs repetidos anteriores à regra continuam editáveis', async () => {
+    await createSku((await createProduct()).id, { sku: 'A' })
+    const sku = await createSku((await createProduct({ name: 'Outro' })).id, { sku: 'A' })
+    expect((await put(sku.id, { sku: 'A', price: 50 })).statusCode).toBe(200)
   })
 
   it('aceita salvar com o próprio código', async () => {
     const product = await createProduct()
     const sku = await createSku(product.id, { sku: 'A' })
     expect((await put(sku.id, { sku: 'A', description: 'nova' })).statusCode).toBe(200)
-  })
-
-  it('aceita um código usado em outro produto', async () => {
-    const other = await createProduct({ name: 'Outro' })
-    await createSku(other.id, { sku: 'A' })
-    const product = await createProduct()
-    const sku = await createSku(product.id, { sku: 'B' })
-    expect((await put(sku.id, { sku: 'A' })).statusCode).toBe(200)
   })
 
   it('responde 404 para um SKU inexistente', async () => {
@@ -213,7 +237,7 @@ describe('espaços em volta do código', () => {
 
     const created = await post(product.id, { sku: ' CS-7 ', description: '#7', price: 10 })
     expect(created.statusCode).toBe(409)
-    expect(created.json()).toEqual(DUPLICATE)
+    expect(created.json()).toEqual(duplicate('CS-7'))
 
     const updated = await put(other.id, { sku: 'CS-7 ' })
     expect(updated.statusCode).toBe(409)
@@ -267,5 +291,71 @@ describe('histórico de preço', () => {
     const url = target === 'SKU' ? `/skus/${sku.id}` : `/products/${product.id}`
     expect((await app.inject({ method: 'DELETE', url, headers })).statusCode).toBe(204)
     expect(await prisma.priceChange.count()).toBe(0)
+  })
+})
+
+describe('código automático', () => {
+  const suggest = (productId: string, description: string) =>
+    app.inject({
+      method: 'GET',
+      url: `/skus/product/${productId}/suggested-code`,
+      query: { description },
+      headers,
+    })
+
+  it.each([
+    ['Marine', 'Chinu Sem Farpa', '#11', 'MAR-CSF-11'],
+    ['Marine', 'Chinu Sure', '#7', 'MAR-CS-7'],
+    ['Água Viva', 'Náilon', 'P ao GG', 'AGU-NAI-P-AO-GG'],
+    ['JB', 'Linha 4x', '0,25 mm', 'JB-L4-0-25-MM'],
+    ['Marine', 'Chinu Sure', '#', 'MAR-CS'],
+    ['!', '?', '#', 'SKU'],
+  ])('%s, %s, %s → %s', async (brand, name, description, code) => {
+    const product = await createProduct({ brand, name })
+    const response = await suggest(product.id, description)
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ sku: code })
+  })
+
+  it('ganha um número quando já existe, mesmo em outro produto e com outras maiúsculas', async () => {
+    const other = await createProduct({ brand: 'Marine', name: 'Chinu Slim' })
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    await createSku(other.id, { sku: 'mar-cs-7' })
+    expect((await suggest(product.id, '#7')).json()).toEqual({ sku: 'MAR-CS-7-2' })
+
+    await createSku(product.id, { sku: 'MAR-CS-7-2' })
+    expect((await suggest(product.id, '#7')).json()).toEqual({ sku: 'MAR-CS-7-3' })
+  })
+
+  it('não se confunde com códigos que só começam igual', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    await createSku(product.id, { sku: 'MAR-CS-11' })
+    expect((await suggest(product.id, '#1')).json()).toEqual({ sku: 'MAR-CS-1' })
+  })
+
+  it('exige a descrição e um produto existente', async () => {
+    const product = await createProduct()
+    expect((await suggest(product.id, ' ')).statusCode).toBe(400)
+    expect((await suggest(UNKNOWN_ID, '#7')).statusCode).toBe(404)
+  })
+
+  it('o cadastro sem código usa o automático', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    const create = () => post(product.id, { description: '#7', price: 10 })
+    expect((await create()).json().sku).toBe('MAR-CS-7')
+    expect((await create()).json().sku).toBe('MAR-CS-7-2')
+  })
+
+  it('não muda quando o produto é renomeado', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    const { id } = (await post(product.id, { description: '#7', price: 10 })).json()
+    const renamed = await app.inject({
+      method: 'PUT',
+      url: `/products/${product.id}`,
+      headers,
+      payload: { name: 'Outro Nome' },
+    })
+    expect(renamed.statusCode).toBe(200)
+    expect((await get(`/skus/${id}`)).json().sku).toBe('MAR-CS-7')
   })
 })

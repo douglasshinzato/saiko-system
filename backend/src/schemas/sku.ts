@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const createSkuSchema = z.object({
-  sku: z.string().trim().min(1, 'Código SKU obrigatório'),
+  sku: z.string().trim().min(1, 'Código SKU obrigatório').optional(), // sem ele, a API gera um
   description: z.string().trim().min(1, 'Descrição obrigatória'),
   price: z.number().positive('Preço deve ser positivo'),
 })
@@ -14,6 +14,10 @@ export const skuParamsSchema = z.object({
 
 export const skuByProductParamsSchema = z.object({
   productId: z.string().uuid(),
+})
+
+export const suggestedCodeQuerySchema = z.object({
+  description: z.string().trim().min(1, 'Descrição obrigatória'),
 })
 
 export type CreateSkuInput = z.infer<typeof createSkuSchema>
