@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Copy, Loader2 } from 'lucide-react'
+import { AlertCircle, Copy, Loader2 } from 'lucide-react'
 import { copyText } from '@/lib/clipboard'
 import { formatPrice, type LabelOrder } from '@/types/api'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -31,6 +32,12 @@ export function CompleteOrderDialog({
   isLoading,
 }: CompleteOrderDialogProps) {
   const [notes, setNotes] = useState('')
+  // A API recusa a conclusão neste caso; o aviso evita imprimir a etiqueta antes de descobrir
+  const catalogPrice = order.sku && Number(order.sku.price)
+  const priceChanged =
+    !!catalogPrice &&
+    catalogPrice !== Number(order.price) &&
+    catalogPrice !== Number(order.newPrice)
   const rows = Math.ceil(order.quantity / LABELS_PER_ROW)
 
   return (
@@ -64,7 +71,17 @@ export function CompleteOrderDialog({
           <p className="text-sm text-muted-foreground">
             Preço reajustado em 20%: de {formatPrice(order.price)} para{' '}
             <strong className="text-foreground">{formatPrice(order.newPrice)}</strong>.
+            {order.skuId && ' Ao concluir, este passa a ser o preço do produto no catálogo.'}
           </p>
+        )}
+        {priceChanged && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              O preço no catálogo mudou para {formatPrice(catalogPrice)} depois deste pedido.
+              Cancele e refaça o pedido.
+            </AlertDescription>
+          </Alert>
         )}
         <div className="rounded-lg border p-4">
           <LabelPriceRows debit={Number(order.newPrice ?? order.price)} />
@@ -81,7 +98,12 @@ export function CompleteOrderDialog({
             <Label htmlFor="order-notes">Observações (opcional)</Label>
             <Input id="order-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
-          <Button id="complete-order-submit" type="submit" className="w-full" disabled={isLoading}>
+          <Button
+            id="complete-order-submit"
+            type="submit"
+            className="w-full"
+            disabled={isLoading || priceChanged}
+          >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Marcar como concluído
           </Button>
         </form>

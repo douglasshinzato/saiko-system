@@ -85,6 +85,10 @@ export default function LabelOrdersPage() {
     mutationFn: ({ id, notes }: { id: string; notes: string }) =>
       api.post<LabelOrder>(`/label-orders/${id}/complete`, { notes }),
     onSuccess: () => {
+      // O reajuste muda o preço no catálogo
+      for (const key of ['skus', 'sku', 'product']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
       toast.success('Pedido concluído!')
       setCompleting(null)
     },
@@ -174,6 +178,7 @@ export default function LabelOrdersPage() {
               <DialogTitle>{FORM_TEXTS[form.mode].title}</DialogTitle>
             </DialogHeader>
             <LabelOrderForm
+              isRedo={form.mode === 'redo'}
               order={form.mode === 'create' ? undefined : form.order}
               submitLabel={FORM_TEXTS[form.mode].submit}
               onSubmit={(data) => saveMutation.mutate({ target: form, data })}

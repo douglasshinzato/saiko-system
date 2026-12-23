@@ -1,9 +1,17 @@
+import { useQuery } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
+import { api } from '@/lib/api'
 import { parsePrice, priceSchema, priceToInput } from '@/lib/price'
-import type { LabelOrder, LabelOrderInput } from '@/types/api'
+import {
+  formatPrice,
+  formatSkuName,
+  type LabelOrder,
+  type LabelOrderInput,
+  type Sku,
+} from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const MAX_QUANTITY = 1000
 
@@ -33,14 +42,40 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>
 
 interface LabelOrderFormProps {
+  /** SKU de um pedido novo feito a partir do catálogo. */
+  skuId?: string
   /** Pedido que preenche o formulário, ao editar ou refazer. */
   order?: LabelOrder
+  /** Refazer o reajuste de um SKU aumentaria o preço de novo: a pessoa precisa responder outra vez. */
+  isRedo?: boolean
   submitLabel: string
   onSubmit: (data: LabelOrderInput) => void
   isLoading: boolean
 }
 
-export function LabelOrderForm({ order, submitLabel, onSubmit, isLoading }: LabelOrderFormProps) {
+export function LabelOrderForm(props: LabelOrderFormProps) {
+  const skuId = props.order?.skuId ?? props.skuId
+  const { data: sku, error } = useQuery<Sku>({
+    queryKey: ['sku', skuId],
+    queryFn: () => api.get<Sku>(`/skus/${skuId}`),
+    enabled: !!skuId,
+    staleTime: 0, // o pedido usa o preço atual
+  })
+  if (!skuId) return <OrderFields {...props} />
+  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  if (!sku) return <Skeleton className="h-64 w-full" />
+  return <OrderFields {...props} sku={sku} />
+}
+
+function OrderFields({
+  sku,
+  order,
+  isRedo,
+  submitLabel,
+  onSubmit,
+  isLoading,
+}: LabelOrderFormProps & { sku?: Sku }) {
+  const price = sku?.price ?? order?.price
   const {
     register,
     handleSubmit,
@@ -49,16 +84,19 @@ export function LabelOrderForm({ order, submitLabel, onSubmit, isLoading }: Labe
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      productName: order?.productName ?? '',
+      productName: sku
+        ? formatSkuName(sku.product!.name, sku.description)
+        : (order?.productName ?? ''),
       details: order?.details ?? '',
-      price: order ? priceToInput(order.price) : '',
-      needsPriceUpdate: order ? (order.newPrice ? 'yes' : 'no') : '',
+      price: price === undefined ? '' : priceToInput(price),
+      needsPriceUpdate: !order || (sku && isRedo) ? '' : order.newPrice ? 'yes' : 'no',
       quantity: String(order?.quantity ?? 1),
     },
   })
 
   const submit = (d: FormData) =>
     onSubmit({
+      skuId: sku?.id ?? null,
       productName: d.productName,
       details: d.details,
       price: parsePrice(d.price),
@@ -68,13 +106,20 @@ export function LabelOrderForm({ order, submitLabel, onSubmit, isLoading }: Labe
 
   return (
     <form id="label-order-form" onSubmit={handleSubmit(submit)} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="order-product">Nome do produto</Label>
-        <Input id="order-product" placeholder="ex: Chinu Sure #7" {...register('productName')} />
-        {errors.productName && (
-          <p className="text-sm text-destructive">{errors.productName.message}</p>
-        )}
-      </div>
+      {sku ? (
+        <div className="rounded-lg border p-4">
+          <p className="font-semibold">{formatSkuName(sku.product!.name, sku.description)}</p>
+          <p className="text-sm text-muted-foreground">Preço atual: {formatPrice(sku.price)}</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Label htmlFor="order-product">Nome do produto</Label>
+          <Input id="order-product" placeholder="ex: Chinu Sure #7" {...register('productName')} />
+          {errors.productName && (
+            <p className="text-sm text-destructive">{errors.productName.message}</p>
+          )}
+        </div>
+      )}
       <div className="space-y-2">
         <Label htmlFor="order-details">Características (opcional)</Label>
         <Input
@@ -84,16 +129,18 @@ export function LabelOrderForm({ order, submitLabel, onSubmit, isLoading }: Labe
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="order-price">Preço atual (R$)</Label>
-          <Input
-            id="order-price"
-            inputMode="decimal"
-            placeholder="ex: 89,90"
-            {...register('price')}
-          />
-          {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
-        </div>
+        {!sku && (
+          <div className="space-y-2">
+            <Label htmlFor="order-price">Preço atual (R$)</Label>
+            <Input
+              id="order-price"
+              inputMode="decimal"
+              placeholder="ex: 89,90"
+              {...register('price')}
+            />
+            {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="order-quantity">Etiquetas</Label>
           <Input id="order-quantity" inputMode="numeric" {...register('quantity')} />

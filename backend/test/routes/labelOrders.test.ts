@@ -3,7 +3,7 @@ import type { LabelOrder, User } from '@prisma/client'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
 import { prisma } from '../../src/lib/prisma.js'
-import { UNKNOWN_ID } from '../helpers/catalog.js'
+import { UNKNOWN_ID, createProduct, createSku } from '../helpers/catalog.js'
 import { authHeaders, createUser } from '../helpers/users.js'
 
 let app: FastifyInstance
@@ -255,6 +255,116 @@ describe('regras comuns', () => {
     expect(await prisma.labelOrder.findUnique({ where: { id } })).toMatchObject({
       userId: null,
       requestedBy: 'João',
+    })
+  })
+})
+
+describe('pedido de um SKU', () => {
+  const PRICE_CHANGED = {
+    message: 'O preço do produto mudou depois deste pedido. Cancele e refaça o pedido.',
+  }
+  const newSku = async (price = 100) => createSku((await createProduct()).id, { price })
+  const priceOf = async (id: string) =>
+    Number((await prisma.sku.findUniqueOrThrow({ where: { id } })).price)
+  const complete = (id: string) => send('POST', admin, `/${id}/complete`, {})
+
+  it('usa o nome e o preço do catálogo, e não os enviados', async () => {
+    const sku = await newSku()
+    const order = await createOrder(joao, {
+      skuId: sku.id,
+      productName: 'Outro nome',
+      price: 1,
+      needsPriceUpdate: true,
+    })
+    expect(order).toMatchObject({
+      skuId: sku.id,
+      productName: 'Chinu Sure #7',
+      price: '100',
+      newPrice: '120',
+    })
+    expect(await priceOf(sku.id)).toBe(100) // só muda na conclusão
+  })
+
+  it('responde 404 para um SKU inexistente, ao criar e ao editar', async () => {
+    const { id } = await createOrder(joao)
+    const body = { ...payload, skuId: UNKNOWN_ID }
+    for (const response of [
+      await send('POST', joao, '', body),
+      await send('PUT', joao, `/${id}`, body),
+    ]) {
+      expect(response.statusCode).toBe(404)
+      expect(response.json()).toEqual({ message: 'SKU não encontrado.' })
+    }
+  })
+
+  it('concluir um reajuste atualiza o preço e o histórico, em nome do administrador', async () => {
+    const sku = await newSku()
+    const { id } = await createOrder(joao, { skuId: sku.id, needsPriceUpdate: true })
+    expect((await complete(id)).statusCode).toBe(200)
+    expect(await priceOf(sku.id)).toBe(120)
+    const changes = await prisma.priceChange.findMany({ where: { skuId: sku.id } })
+    expect(JSON.parse(JSON.stringify(changes))).toMatchObject([
+      { oldPrice: '100', newPrice: '120', changedBy: 'Conceição' },
+    ])
+  })
+
+  it('concluir sem reajuste não mexe no preço', async () => {
+    const sku = await newSku()
+    const { id } = await createOrder(joao, { skuId: sku.id })
+    expect((await complete(id)).statusCode).toBe(200)
+    expect(await priceOf(sku.id)).toBe(100)
+    expect(await prisma.priceChange.count()).toBe(0)
+  })
+
+  it('dois pedidos de reajuste do mesmo SKU aumentam o preço uma vez só', async () => {
+    const sku = await newSku()
+    const first = await createOrder(joao, { skuId: sku.id, needsPriceUpdate: true })
+    const second = await createOrder(maria, { skuId: sku.id, needsPriceUpdate: true })
+    expect((await complete(first.id)).statusCode).toBe(200)
+    expect((await complete(second.id)).statusCode).toBe(200)
+    expect(await priceOf(sku.id)).toBe(120)
+    expect(await prisma.priceChange.count()).toBe(1)
+  })
+
+  it.each([true, false])(
+    'com reajuste %s, não conclui se o preço do catálogo mudou depois do pedido',
+    async (needsPriceUpdate) => {
+      const sku = await newSku()
+      const { id } = await createOrder(joao, { skuId: sku.id, needsPriceUpdate })
+      await prisma.sku.update({ where: { id: sku.id }, data: { price: 150 } })
+
+      const response = await complete(id)
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json()).toEqual(PRICE_CHANGED)
+      expect(await priceOf(sku.id)).toBe(150)
+      expect(await prisma.labelOrder.findUnique({ where: { id } })).toMatchObject({
+        status: 'PENDING',
+      })
+    },
+  )
+
+  it('editar o pedido traz o preço atual do catálogo', async () => {
+    const sku = await newSku()
+    const { id } = await createOrder(joao, { skuId: sku.id })
+    await prisma.sku.update({ where: { id: sku.id }, data: { price: 150 } })
+    const { orders } = (await send('GET', joao)).json()
+    expect(orders).toMatchObject([{ price: '100', sku: { price: '150' } }])
+
+    const response = await send('PUT', joao, `/${id}`, { ...payload, skuId: sku.id })
+    expect(response.json()).toMatchObject({ price: '150' })
+    expect((await complete(id)).statusCode).toBe(200)
+  })
+
+  it('o pedido continua, sem ligação, depois que o SKU é excluído', async () => {
+    const sku = await newSku()
+    const { id } = await createOrder(joao, { skuId: sku.id, needsPriceUpdate: true })
+    const headers = authHeaders(app, admin)
+    await app.inject({ method: 'DELETE', url: `/skus/${sku.id}`, headers })
+    expect((await complete(id)).json()).toMatchObject({
+      skuId: null,
+      productName: 'Chinu Sure #7',
+      status: 'COMPLETED',
     })
   })
 })

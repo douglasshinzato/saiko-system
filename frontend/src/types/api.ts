@@ -61,6 +61,8 @@ export type LabelOrderStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED'
 
 export interface LabelOrder {
   id: string
+  skuId: string | null // só em pedido de produto do catálogo
+  sku?: { price: string } | null // preço atual do catálogo, só na lista
   productName: string
   details: string
   price: string
@@ -81,6 +83,7 @@ export interface LabelOrderList {
 }
 
 export interface LabelOrderInput {
+  skuId: string | null // com ele, a API usa o nome e o preço do catálogo
   productName: string
   details: string
   price: number

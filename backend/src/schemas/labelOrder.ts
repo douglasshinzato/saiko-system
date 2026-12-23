@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 export const labelOrderSchema = z.object({
+  // Com o SKU, o nome e o preço vêm do catálogo, e não do que foi enviado
+  skuId: z.string().uuid().nullable().default(null),
   productName: z.string().trim().min(1, 'Nome do produto obrigatório'),
   details: z.string().trim().default(''),
   price: z

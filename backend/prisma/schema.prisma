@@ -28,6 +28,7 @@ model Sku {
   price        Decimal       @db.Decimal(10, 2)
   barcodes     Barcode[]
   priceChanges PriceChange[]
+  labelOrders  LabelOrder[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 }
@@ -65,6 +66,8 @@ model User {
 // Pedido de etiquetas de preço. Os concluídos e cancelados são apagados depois de 30 dias
 model LabelOrder {
   id          String           @id @default(uuid())
+  skuId       String? // só em pedido de produto do catálogo
+  sku         Sku?             @relation(fields: [skuId], references: [id], onDelete: SetNull)
   productName String
   details     String           @default("")
   price       Decimal          @db.Decimal(10, 2)

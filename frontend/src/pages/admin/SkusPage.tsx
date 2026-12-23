@@ -11,6 +11,7 @@ import { formatPrice, formatSkuName } from '@/types/api'
 import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
 import { SortMenu } from '@/components/SortMenu'
 import { EditProductDialog } from '@/components/products/EditProductDialog'
+import { OrderLabelButton } from '@/components/labels/OrderLabelButton'
 import { PriceHistoryDialog } from '@/components/skus/PriceHistoryDialog'
 import { SkuForm, type SkuFormData } from '@/components/skus/SkuForm'
 import { Button } from '@/components/ui/button'
@@ -231,6 +232,9 @@ export default function SkusPage() {
                 <Badge variant="secondary" className="font-mono text-xs">
                   {sku.barcodes?.length || 0} {sku.barcodes?.length === 1 ? 'código' : 'códigos'}
                 </Badge>
+              </div>
+              <div className="mb-2">
+                <OrderLabelButton skuId={sku.id} size="sm" />
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <Link to={`/admin/skus/${sku.id}/barcodes`}>

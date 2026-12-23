@@ -5,6 +5,7 @@ import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
 import { type LookupResult, formatPrice, formatSkuName } from '@/types/api'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
+import { OrderLabelButton } from '@/components/labels/OrderLabelButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
@@ -174,6 +175,7 @@ export default function ScannerPage() {
                 </span>
               </div>
 
+              <OrderLabelButton skuId={result.sku.id} />
               <Button asChild variant="outline" className="w-full gap-2">
                 <Link to={`/admin/products/${result.sku.product.id}/skus`}>
                   <Package className="h-4 w-4" /> Ver produto
