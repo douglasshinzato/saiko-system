@@ -134,7 +134,7 @@ Registro dos principais problemas técnicos encontrados durante o desenvolviment
 ### 20. Falha de conexão com a API ao testar pelo celular na rede local
 - **Sintoma:** ao acessar o frontend pelo IP da rede local no celular (`https://<IP-local>:5173`) e tentar fazer login, a aplicação exibia `"Não foi possível conectar ao servidor."`.
 - **Causa:** sem `VITE_API_URL` definida, `frontend/src/lib/api.ts` usava `http://localhost:3000` como fallback — que no celular aponta para o próprio dispositivo, além de esbarrar em bloqueios de *Mixed Content* (`https` chamando `http`) e CORS ao usar IP da rede.
-- **Solução:** adicionado proxy `/api` em `frontend/vite.config.ts` (`server.proxy`) encaminhando para `http://localhost:3000`, e atualizado `frontend/src/lib/api.ts` para usar `'/api'` em desenvolvimento (`import.meta.env.DEV`) quando `VITE_API_URL` não estiver definida, preservando a prioridade de `VITE_API_URL` em produção.
+- **Solução:** adicionado proxy `/api` em `frontend/vite.config.ts` (`server.proxy`) encaminhando para `http://localhost:3000`, e atualizado `frontend/src/lib/api.ts` para usar `'/api'` em desenvolvimento (`import.meta.env.DEV`) quando `VITE_API_URL` não estiver definida, preservando a prioridade de `VITE_API_URL` em produção. O `frontend/.env.example` ainda definia `VITE_API_URL="http://localhost:3000"`, o que anulava o proxy em quem o copiava; a variável agora vem comentada.
 
 ### 21. Contagem de códigos do SKU parada em 0 após adicionar um código
 - **Sintoma:** ao adicionar um código de barras e voltar para a página de SKUs, o SKU continuava com `0 códigos` até a página ser recarregada.
