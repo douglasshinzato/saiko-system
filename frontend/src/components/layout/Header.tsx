@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Calculator, ScanBarcode, Tags, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { usePendingOrders } from '@/hooks/usePendingOrders'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -25,6 +26,7 @@ const navLinks = [
 
 export function Header() {
   const { user, isAdmin, logout } = useAuth()
+  const pendingOrders = usePendingOrders(isAdmin)
   const { pathname } = useLocation()
   const [passwordOpen, setPasswordOpen] = useState(false)
 
@@ -47,20 +49,33 @@ export function Header() {
         <nav className="flex items-center sm:gap-1">
           {navLinks
             .filter((link) => !link.adminOnly || isAdmin)
-            .map(({ to, label, icon: Icon }) => (
-              <Link key={to} to={to}>
-                <Button
-                  title={label}
-                  aria-label={label}
-                  variant={pathname.startsWith(to) ? 'secondary' : 'ghost'}
-                  size="sm"
-                  className="gap-2 px-2 sm:px-3"
-                >
-                  <Icon className="h-4 w-4" />
-                  <span className="hidden lg:inline">{label}</span>
-                </Button>
-              </Link>
-            ))}
+            .map(({ to, label, icon: Icon }) => {
+              const count = to === '/label-orders' ? pendingOrders : 0
+              const name = count
+                ? `${label} (${count} ${count === 1 ? 'pendente' : 'pendentes'})`
+                : label
+              return (
+                <Link key={to} to={to}>
+                  <Button
+                    title={name}
+                    aria-label={name}
+                    variant={pathname.startsWith(to) ? 'secondary' : 'ghost'}
+                    size="sm"
+                    className="gap-2 px-2 sm:px-3"
+                  >
+                    <span className="relative">
+                      <Icon className="h-4 w-4" />
+                      {count > 0 && (
+                        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
+                          {count > 99 ? '99+' : count}
+                        </span>
+                      )}
+                    </span>
+                    <span className="hidden lg:inline">{label}</span>
+                  </Button>
+                </Link>
+              )
+            })}
         </nav>
 
         {/* Spacer */}
