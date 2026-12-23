@@ -14,7 +14,7 @@ const catalogPaths = ['/admin/products', '/admin/products/p1/skus', '/admin/skus
 async function open(path: string, currentUser?: TestUser) {
   mockApi({
     'GET /auth/me': () => json(currentUser),
-    'GET /products': () => json([]),
+    'GET /products': () => json({ products: [], total: 0, totalPages: 0 }),
     'GET /users': () => json([]),
     'GET /skus/product/p1': () => json([]),
     'GET /barcodes/sku/s1': () => json([]),

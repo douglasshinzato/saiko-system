@@ -6,17 +6,47 @@ import {
   createProductSchema,
   updateProductSchema,
   productParamsSchema,
+  listProductsQuerySchema,
 } from '../schemas/product.js'
+
+const PAGE_SIZE = 20
 
 export const productRoutes: FastifyPluginAsyncZod = async (app) => {
   // GET — acessível a todos os usuários autenticados
-  app.get('/', { onRequest: [requireAuth] }, async (_request, reply) => {
-    const products = await prisma.product.findMany({
-      orderBy: { brand: 'asc' },
-      include: { skus: { include: { barcodes: true } } },
-    })
-    return reply.send(products)
-  })
+  app.get(
+    '/',
+    { schema: { querystring: listProductsQuerySchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const { page, search } = request.query
+
+      // O Prisma não escapa os curingas do LIKE: sem isto, "%" encontraria qualquer produto
+      const contains = search.replace(/[\\%_]/g, '\\$&')
+      const where = search
+        ? {
+            OR: [
+              { name: { contains, mode: 'insensitive' as const } },
+              { brand: { contains, mode: 'insensitive' as const } },
+              { category: { contains, mode: 'insensitive' as const } },
+              // Código completo: um trecho curto, como "7", apareceria em quase todos os códigos
+              { skus: { some: { barcodes: { some: { barcode: search } } } } },
+            ],
+          }
+        : {}
+
+      const [products, total] = await prisma.$transaction([
+        prisma.product.findMany({
+          where,
+          // O id desempata produtos criados no mesmo instante, para não repetir nem pular nenhum
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip: (page - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+        }),
+        prisma.product.count({ where }),
+      ])
+
+      return reply.send({ products, total, totalPages: Math.ceil(total / PAGE_SIZE) })
+    },
+  )
 
   app.get(
     '/:id',

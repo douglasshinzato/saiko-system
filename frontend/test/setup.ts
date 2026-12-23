@@ -9,6 +9,7 @@ beforeEach(() => {
 
 afterEach(() => cleanup())
 
-// O jsdom não tem estas funções, usadas pelos menus e seletores do Radix
+// O jsdom não tem estas funções, usadas pelos menus e seletores do Radix e pela paginação
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = () => {}
+window.scrollTo = () => {}

@@ -1,14 +1,14 @@
-import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Pencil, Trash2, Tag, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Tag, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
-import type { Product } from '@/types/api'
+import type { Product, ProductList } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -86,32 +86,62 @@ function ProductForm({
   )
 }
 
+const SEARCH_DELAY_MS = 300
+
 export default function ProductsPage() {
   const queryClient = useQueryClient()
   const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
   const [editProduct, setEditProduct] = useState<Product | null>(null)
 
-  const [searchQuery, setSearchQuery] = useState('')
+  // Página e busca ficam na URL, para o "voltar" do navegador retornar ao mesmo ponto da lista
+  const [params, setParams] = useSearchParams()
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
+  const search = params.get('search') ?? ''
+  const [searchInput, setSearchInput] = useState(search)
 
-  const { data: products, isLoading } = useQuery<Product[]>({
-    queryKey: ['products'],
-    queryFn: () => api.get<Product[]>('/products'),
+  const goTo = (nextPage: number, nextSearch = search) => {
+    const next = new URLSearchParams()
+    if (nextSearch) next.set('search', nextSearch)
+    if (nextPage > 1) next.set('page', String(nextPage))
+    setParams(next, { replace: true })
+  }
+
+  // Os botões ficam no fim da lista; a página nova começa a ser lida pelo topo
+  const changePage = (nextPage: number) => {
+    goTo(nextPage)
+    window.scrollTo(0, 0)
+  }
+
+  // Espera uma pausa na digitação, para não consultar o servidor a cada letra
+  useEffect(() => {
+    const term = searchInput.trim()
+    if (term === search) return
+    const timer = setTimeout(() => goTo(1, term), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
   })
 
-  const filteredProducts = products?.filter((p) => {
-    const term = searchQuery.trim().toLowerCase()
-    return (
-      p.name.toLowerCase().includes(term) ||
-      p.brand.toLowerCase().includes(term) ||
-      p.category.toLowerCase().includes(term)
-    )
+  const { data, isLoading, isPlaceholderData } = useQuery<ProductList>({
+    queryKey: ['products', { page, search }],
+    queryFn: () =>
+      api.get<ProductList>(`/products?${new URLSearchParams({ page: String(page), search })}`),
+    placeholderData: keepPreviousData, // mantém a lista na tela enquanto a próxima carrega
+  })
+  const products = data?.products
+
+  // Excluir o último item da última página deixa a página atual sem produtos
+  const lastPage = Math.max(1, data?.totalPages ?? 1)
+  useEffect(() => {
+    if (data && !isPlaceholderData && page > lastPage) goTo(lastPage)
   })
 
   const createMutation = useMutation({
     mutationFn: (data: ProductFormData) => api.post<Product>('/products', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      // O produto novo é o primeiro da lista
+      setSearchInput('')
+      goTo(1, '')
       toast.success('Produto criado!')
       setCreateOpen(false)
     },
@@ -150,10 +180,11 @@ export default function ProductsPage() {
         </div>
         <div className="flex items-center gap-2">
           <Input
-            placeholder="Buscar produto..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full sm:w-64"
+            placeholder="Nome, marca ou código"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            aria-label="Buscar produto"
+            className="w-full sm:w-72"
           />
           {isAdmin && (
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -197,7 +228,7 @@ export default function ProductsPage() {
                   ))}
                 </TableRow>
               ))}
-            {filteredProducts?.map((product) => (
+            {products?.map((product) => (
               <TableRow key={product.id}>
                 <TableCell className="font-medium">{product.brand}</TableCell>
                 <TableCell>{product.name}</TableCell>
@@ -290,14 +321,14 @@ export default function ProductsPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!isLoading && products?.length === 0 && (
+            {products?.length === 0 && !search && (
               <TableRow>
                 <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
                   Nenhum produto cadastrado ainda.
                 </TableCell>
               </TableRow>
             )}
-            {!!products?.length && filteredProducts?.length === 0 && (
+            {products?.length === 0 && search && (
               <TableRow>
                 <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
                   Nenhum produto encontrado.
@@ -307,6 +338,36 @@ export default function ProductsPage() {
           </TableBody>
         </Table>
       </div>
+
+      {data && data.totalPages > 1 && (
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">
+            Página {page} de {data.totalPages} · {data.total} produtos
+          </p>
+          <div className="flex gap-2">
+            <Button
+              id="btn-previous-page"
+              variant="outline"
+              size="icon"
+              aria-label="Página anterior"
+              disabled={page <= 1}
+              onClick={() => changePage(page - 1)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              id="btn-next-page"
+              variant="outline"
+              size="icon"
+              aria-label="Próxima página"
+              disabled={page >= data.totalPages}
+              onClick={() => changePage(page + 1)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

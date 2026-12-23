@@ -15,22 +15,35 @@ beforeEach(() => toastError.mockClear())
 const chinu = product()
 const vara = product({ id: 'p2', brand: 'Daiwa', name: 'Vara Laguna', category: 'Vara' })
 
+// Página de 2 itens, para testar a paginação com poucos produtos
+function listProducts(products: Product[], query: URLSearchParams) {
+  const search = query.get('search')!
+  const page = Number(query.get('page'))
+  const found = products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+  return json({
+    products: found.slice((page - 1) * 2, page * 2),
+    total: found.length,
+    totalPages: Math.ceil(found.length / 2),
+  })
+}
+
 function openPage(
   products: Product[],
   handlers: Parameters<typeof mockApi>[0] = {},
   currentUser = admin,
+  path = '/admin/products',
 ) {
   saveSession(currentUser)
-  mockApi({
+  const fetchMock = mockApi({
     'GET /auth/me': () => json(currentUser),
-    'GET /products': () => json(products),
+    'GET /products': (_body, query) => listProducts(products, query!),
     ...handlers,
   })
-  renderPage('/admin/products', { '/admin/products': <ProductsPage /> })
+  renderPage(path, { '/admin/products': <ProductsPage /> })
+  return fetchMock
 }
 
-const search = (text: string) =>
-  userEvent.type(screen.getByPlaceholderText('Buscar produto...'), text)
+const search = (text: string) => userEvent.type(screen.getByLabelText('Buscar produto'), text)
 
 describe('lista e busca', () => {
   it('avisa quando não há produtos', async () => {
@@ -38,24 +51,107 @@ describe('lista e busca', () => {
     await screen.findByText('Nenhum produto cadastrado ainda.')
   })
 
-  it.each([
-    ['nome', 'laguna'],
-    ['marca', 'DAIWA'],
-    ['categoria', 'vara'],
-    ['texto com espaços em volta', ' laguna '],
-  ])('busca por %s', async (_case, text) => {
-    openPage([chinu, vara])
+  it('busca no servidor uma vez, depois da pausa na digitação', async () => {
+    const fetchMock = openPage([chinu, vara])
     await screen.findByText('Chinu Sure')
-    await search(text)
+    await search(' laguna ')
+    await waitFor(() => expect(screen.queryByText('Chinu Sure')).toBeNull())
     screen.getByText('Vara Laguna')
-    expect(screen.queryByText('Chinu Sure')).toBeNull()
+    const lists = fetchMock.mock.calls.map(([url]) => String(url)).filter((u) => u.includes('?'))
+    expect(lists).toEqual([
+      'http://api.test/products?page=1&search=',
+      'http://api.test/products?page=1&search=laguna',
+    ])
   })
 
   it('avisa quando a busca não encontra nada', async () => {
     openPage([chinu])
     await screen.findByText('Chinu Sure')
     await search('molinete')
-    screen.getByText('Nenhum produto encontrado.')
+    await screen.findByText('Nenhum produto encontrado.')
+  })
+})
+
+describe('paginação', () => {
+  const carretel = product({ id: 'p3', name: 'Carretel' })
+
+  it('avança e volta', async () => {
+    openPage([chinu, vara, carretel])
+    await screen.findByText('Página 1 de 2 · 3 produtos')
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Página anterior' }).disabled,
+    ).toBe(true)
+
+    await clickButton('Próxima página')
+    await screen.findByText('Carretel')
+    expect(screen.queryByText('Chinu Sure')).toBeNull()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Próxima página' }).disabled).toBe(
+      true,
+    )
+
+    await clickButton('Página anterior')
+    await screen.findByText('Chinu Sure')
+  })
+
+  it('não aparece quando tudo cabe em uma página', async () => {
+    openPage([chinu, vara])
+    await screen.findByText('Chinu Sure')
+    expect(screen.queryByRole('button', { name: 'Próxima página' })).toBeNull()
+  })
+
+  it('buscar volta para a primeira página', async () => {
+    openPage([chinu, vara, carretel], {}, admin, '/admin/products?page=2')
+    await screen.findByText('Carretel')
+    await search('chinu')
+    await screen.findByText('Chinu Sure')
+  })
+
+  it('abre na página e na busca que estão na URL', async () => {
+    openPage([chinu, vara, carretel], {}, admin, '/admin/products?search=r&page=2')
+    await screen.findByText('Carretel')
+    expect(screen.getByLabelText<HTMLInputElement>('Buscar produto').value).toBe('r')
+  })
+
+  it('excluir o único produto da última página mostra a página anterior', async () => {
+    const products = [chinu, vara, carretel]
+    openPage(
+      products,
+      {
+        'DELETE /products/p3': () => {
+          products.pop()
+          return new Response(null, { status: 204 })
+        },
+      },
+      admin,
+      '/admin/products?page=2',
+    )
+    await clickButton('Excluir Carretel')
+    await clickButton('Excluir')
+    await screen.findByText('Chinu Sure')
+  })
+
+  it('criar um produto mostra a primeira página, sem a busca', async () => {
+    const products = [chinu, vara, carretel]
+    openPage(
+      products,
+      {
+        'POST /products': () => {
+          const created = product({ id: 'p4', name: 'Molinete' })
+          products.unshift(created)
+          return json(created, 201)
+        },
+      },
+      admin,
+      '/admin/products?search=r&page=2',
+    )
+    await screen.findByText('Carretel')
+    await clickButton('Novo Produto')
+    await fill('Marca', 'Daiwa')
+    await fill('Nome', 'Molinete')
+    await fill('Categoria', 'Molinete')
+    await clickButton('Salvar')
+    await screen.findByText('Página 1 de 2 · 4 produtos')
+    expect(screen.getByLabelText<HTMLInputElement>('Buscar produto').value).toBe('')
   })
 })
 
@@ -165,6 +261,7 @@ it('colaborador consulta e busca, sem criar, editar ou excluir', async () => {
   openPage([chinu, vara], {}, employee)
   await screen.findByText('Chinu Sure')
   await search('laguna')
+  await waitFor(() => expect(screen.queryByText('Chinu Sure')).toBeNull())
   expect(screen.getByRole('link').getAttribute('href')).toBe('/admin/products/p2/skus')
   expect(screen.getAllByRole('button').map((button) => button.title)).toEqual(['SKUs'])
 })
