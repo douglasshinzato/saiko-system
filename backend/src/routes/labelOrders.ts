@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma.js'
+import { changeCatalog } from '../lib/catalog.js'
 import {
   applyToCatalog,
   CatalogPriceChangedError,
@@ -208,7 +209,7 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!current) return reply.status(404).send(NOT_FOUND)
 
       try {
-        const order = await prisma.$transaction(async (tx) => {
+        const order = await changeCatalog(async (tx) => {
           const data = {
             status: 'COMPLETED' as const,
             closedAt: new Date(),

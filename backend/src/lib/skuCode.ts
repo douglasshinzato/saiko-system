@@ -1,4 +1,4 @@
-import { prisma } from './prisma.js'
+import type { Prisma } from '@prisma/client'
 
 // "Água 2,5 m" → ["AGUA", "2", "5", "M"]
 const words = (text: string) =>
@@ -22,11 +22,12 @@ export function buildSkuCode(product: { brand: string; name: string }, descripti
 
 // Produtos diferentes podem gerar o mesmo código, então ele é comparado com os de todo o catálogo
 export async function suggestSkuCode(
+  db: Prisma.TransactionClient,
   product: { brand: string; name: string },
   description: string,
 ) {
   const base = buildSkuCode(product, description)
-  const similar = await prisma.sku.findMany({
+  const similar = await db.sku.findMany({
     where: { sku: { startsWith: base, mode: 'insensitive' } },
     select: { sku: true },
   })
@@ -38,8 +39,8 @@ export async function suggestSkuCode(
 }
 
 // Outro SKU, de qualquer produto, com o mesmo código, sem diferenciar maiúsculas
-export function findDuplicateSku(code: string, ignoreId?: string) {
-  return prisma.sku.findFirst({
+export function findDuplicateSku(db: Prisma.TransactionClient, code: string, ignoreId?: string) {
+  return db.sku.findFirst({
     where: {
       id: { not: ignoreId },
       // Nesta comparação "_" e "%" são curingas, então precisam de escape
