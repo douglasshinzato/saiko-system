@@ -1,8 +1,5 @@
 import { prisma } from './prisma.js'
-
-// "Linha  Náilon" e "linha nailon" são o mesmo texto para a comparação de duplicados
-const normalize = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase()
+import { normalize } from './text.js'
 
 type ProductName = { brand: string; name: string }
 

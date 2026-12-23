@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
@@ -248,5 +249,83 @@ describe('produtos duplicados', () => {
     const copy = await createProduct({ brand: 'Marine', name: 'Náilon Forte' })
     const response = await put(copy.id, { brand: 'Marine', name: 'Náilon Forte', category: 'Fio' })
     expect(response.statusCode).toBe(200)
+  })
+})
+
+describe('categorias', () => {
+  const list = async () =>
+    (await app.inject({ method: 'GET', url: '/products/categories', headers })).json()
+
+  it('lista as dos produtos, em ordem alfabética e sem repetir', async () => {
+    expect(await list()).toEqual([])
+    for (const [name, category] of [
+      ['A', 'Vara'],
+      ['B', 'Água'],
+      ['C', 'Vara'],
+      ['D', 'Anzol'],
+    ]) {
+      await createProduct({ name, category })
+    }
+    expect(await list()).toEqual(['Água', 'Anzol', 'Vara'])
+  })
+
+  it('das grafias que já existem, mostra a mais usada', async () => {
+    await createProduct({ name: 'A', category: 'nailon' })
+    await createProduct({ name: 'B', category: 'Náilon' })
+    await createProduct({ name: 'C', category: 'Náilon' })
+    expect(await list()).toEqual(['Náilon'])
+  })
+
+  it('ao criar e ao editar, usa a grafia que já existe', async () => {
+    await createProduct({ name: 'A', category: 'Linha Náilon' })
+    const created = await post({ ...payload, category: 'linha  NAILON' })
+    expect(created.json().category).toBe('Linha Náilon')
+
+    const other = await createProduct({ name: 'B', category: 'Vara' })
+    expect((await put(other.id, { category: 'linha nailon' })).json().category).toBe('Linha Náilon')
+  })
+
+  it('guarda uma categoria nova sem espaços extras', async () => {
+    expect((await post({ ...payload, category: 'Isca   Viva' })).json().category).toBe('Isca Viva')
+  })
+
+  it('deixa corrigir a grafia quando só este produto usa a categoria', async () => {
+    const product = await createProduct({ category: 'anzol' })
+    expect((await put(product.id, { category: 'Anzol' })).json().category).toBe('Anzol')
+  })
+
+  it('a migration une as grafias, ficando a mais usada ou, no empate, a mais antiga', async () => {
+    const saved = [
+      ['A', 'nailon', 1],
+      ['B', 'Náilon', 2],
+      ['C', ' Náilon  ', 3],
+      ['D', 'Anzol', 1],
+      ['E', 'ANZOL', 2],
+      ['F', 'Anzóis', 3],
+      ['G', 'Isca  viva', 1],
+    ] as const
+    for (const [name, category, day] of saved) {
+      const createdAt = new Date(2026, 0, day)
+      await prisma.product.create({ data: { brand: 'X', name, category, createdAt } })
+    }
+    const sql = readFileSync(
+      new URL(
+        '../../prisma/migrations/20261223142000_merge_categories/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    )
+    await prisma.$executeRawUnsafe(sql)
+
+    const products = await prisma.product.findMany({ orderBy: { name: 'asc' } })
+    expect(products.map((p) => p.category)).toEqual([
+      'Náilon',
+      'Náilon',
+      'Náilon',
+      'Anzol',
+      'Anzol',
+      'Anzóis',
+      'Isca viva',
+    ])
   })
 })
