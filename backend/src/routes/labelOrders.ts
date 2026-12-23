@@ -1,7 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma.js'
-import { retentionLimit, toOrderData } from '../lib/labelOrder.js'
+import {
+  applyToCatalog,
+  CatalogPriceChangedError,
+  retentionLimit,
+  toOrderData,
+} from '../lib/labelOrder.js'
 import { containsText } from '../lib/search.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
@@ -15,7 +20,12 @@ import {
 const PAGE_SIZE = 20
 
 const NOT_FOUND = { message: 'Pedido não encontrado.' }
+const SKU_NOT_FOUND = { message: 'SKU não encontrado.' }
 const NOT_PENDING = { message: 'Este pedido já foi concluído ou cancelado.' }
+
+const PRICE_CHANGED = {
+  message: 'O preço do produto mudou depois deste pedido. Cancele e refaça o pedido.',
+}
 
 type SessionUser = { id: string; role: string }
 
@@ -25,8 +35,12 @@ const visibleTo = (user: SessionUser): Prisma.LabelOrderWhereInput =>
 
 // Altera o pedido só se ele ainda estiver pendente no momento da gravação, para que duas
 // pessoas não concluam e cancelem o mesmo pedido. Devolve null se ele não estiver mais.
-async function updatePending(id: string, data: Prisma.LabelOrderUncheckedUpdateManyInput) {
-  const [order] = await prisma.labelOrder.updateManyAndReturn({
+async function updatePending(
+  id: string,
+  data: Prisma.LabelOrderUncheckedUpdateManyInput,
+  db: Prisma.TransactionClient = prisma,
+) {
+  const [order] = await db.labelOrder.updateManyAndReturn({
     where: { id, status: 'PENDING' },
     data,
   })
@@ -54,6 +68,7 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       const [orders, total] = await prisma.$transaction([
         prisma.labelOrder.findMany({
           where,
+          include: { sku: { select: { price: true } } }, // preço atual, para avisar se mudou
           // O id desempata pedidos criados no mesmo instante, para não repetir nem pular nenhum
           orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
           skip: (page - 1) * PAGE_SIZE,
@@ -71,10 +86,13 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
     '/',
     { schema: { body: labelOrderSchema }, onRequest: [requireAuth] },
     async (request, reply) => {
+      const data = await toOrderData(request.body)
+      if (!data) return reply.status(404).send(SKU_NOT_FOUND)
+
       const [order] = await prisma.$transaction([
         prisma.labelOrder.create({
           data: {
-            ...toOrderData(request.body),
+            ...data,
             userId: request.user.id,
             requestedBy: request.user.name,
           },
@@ -104,7 +122,10 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.status(403).send({ message: 'Só quem fez o pedido pode editá-lo.' })
       }
 
-      const order = await updatePending(id, toOrderData(request.body))
+      const data = await toOrderData(request.body)
+      if (!data) return reply.status(404).send(SKU_NOT_FOUND)
+
+      const order = await updatePending(id, data)
       if (!order) return reply.status(409).send(NOT_PENDING)
       return reply.send(order)
     },
@@ -128,7 +149,7 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
-  // POST — concluir um pedido pendente (somente ADMIN)
+  // POST — concluir um pedido pendente (somente ADMIN). O reajuste passa a valer no catálogo.
   app.post(
     '/:id/complete',
     {
@@ -141,13 +162,25 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       const current = await prisma.labelOrder.findUnique({ where: { id } })
       if (!current) return reply.status(404).send(NOT_FOUND)
 
-      const order = await updatePending(id, {
-        status: 'COMPLETED',
-        closedAt: new Date(),
-        notes: request.body.notes,
-      })
-      if (!order) return reply.status(409).send(NOT_PENDING)
-      return reply.send(order)
+      try {
+        const order = await prisma.$transaction(async (tx) => {
+          const data = {
+            status: 'COMPLETED' as const,
+            closedAt: new Date(),
+            notes: request.body.notes,
+          }
+          const completed = await updatePending(id, data, tx)
+          if (completed) await applyToCatalog(tx, completed, request.user.name)
+          return completed
+        })
+        if (!order) return reply.status(409).send(NOT_PENDING)
+        return reply.send(order)
+      } catch (error) {
+        if (error instanceof CatalogPriceChangedError) {
+          return reply.status(409).send(PRICE_CHANGED)
+        }
+        throw error
+      }
     },
   )
 }

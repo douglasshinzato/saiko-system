@@ -6,6 +6,7 @@ import LabelOrdersPage from '@/pages/LabelOrdersPage'
 import type { LabelOrder } from '@/types/api'
 import { json, mockApi } from '../helpers/api'
 import { type TestUser, admin, employee, saveSession } from '../helpers/auth'
+import { product, sku } from '../helpers/catalog'
 import { clickButton, fill, renderPage } from '../helpers/page'
 
 const toastError = vi.spyOn(toast, 'error')
@@ -13,6 +14,7 @@ beforeEach(() => toastError.mockClear())
 
 const order = (data: Partial<LabelOrder> = {}): LabelOrder => ({
   id: 'o1',
+  skuId: null,
   productName: 'Chinu Sure #7',
   details: 'Azul',
   price: '100',
@@ -124,6 +126,7 @@ describe('formulário', () => {
     await clickButton('Enviar pedido')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(create.mock.calls[0]![0]).toEqual({
+      skuId: null,
       productName: 'Vara',
       details: '',
       price: 37.9,
@@ -153,6 +156,7 @@ describe('formulário', () => {
     await clickButton('Salvar')
     await waitFor(() => expect(update).toHaveBeenCalled())
     expect(update.mock.calls[0]![0]).toEqual({
+      skuId: null,
       productName: 'Chinu Sure #7',
       details: 'Azul',
       price: 29.9,
@@ -205,5 +209,55 @@ describe('concluir e cancelar', () => {
       expect(toastError).toHaveBeenCalledWith('Este pedido já foi concluído ou cancelado.'),
     )
     await waitFor(() => expect(queries.length).toBeGreaterThan(before))
+  })
+})
+
+describe('pedido de um SKU', () => {
+  const linked = (data: Partial<LabelOrder> = {}) =>
+    order({ skuId: 's1', sku: { price: '100' }, ...data })
+  const catalog = { 'GET /skus/s1': () => json(sku({ price: '120', product: product() })) }
+
+  it('refazer usa o preço atual do catálogo e pergunta de novo sobre o reajuste', async () => {
+    const create = vi.fn((_body: unknown) => json(order(), 201))
+    openPage(employee, [linked({ status: 'COMPLETED', newPrice: '120' })], {
+      ...catalog,
+      'POST /label-orders': create,
+    })
+    await clickButton('Refazer')
+    await screen.findByText(/Preço atual: R\$\s120,00/)
+    expect(screen.queryByLabelText('Nome do produto')).toBeNull()
+    await clickButton('Enviar pedido')
+    await screen.findByText('Escolha uma opção')
+    expect(create).not.toHaveBeenCalled()
+
+    await choose('Precisa de reajuste?', 'Não, manter o preço atual')
+    await clickButton('Enviar pedido')
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    expect(create.mock.calls[0]![0]).toMatchObject({
+      skuId: 's1',
+      productName: 'Chinu Sure #7',
+      price: 120,
+      needsPriceUpdate: false,
+    })
+  })
+
+  it('avisa que concluir muda o preço do catálogo', async () => {
+    openPage(admin, [linked({ newPrice: '120' })])
+    await clickButton('Concluir')
+    await screen.findByText(/Ao concluir, este passa a ser o preço do produto no catálogo/)
+  })
+
+  it.each([
+    ['mudou depois do pedido', '150', true],
+    ['já é o reajustado', '120', false],
+    ['é o do pedido', '100', false],
+  ])('quando o preço do catálogo %s, bloqueia a conclusão: %s → %s', async (_c, price, blocked) => {
+    openPage(admin, [linked({ newPrice: '120', sku: { price } })])
+    await clickButton('Concluir')
+    const submit = await screen.findByRole<HTMLButtonElement>('button', {
+      name: 'Marcar como concluído',
+    })
+    expect(submit.disabled).toBe(blocked)
+    expect(screen.queryByText(/mudou para R\$\s150,00/) !== null).toBe(blocked)
   })
 })

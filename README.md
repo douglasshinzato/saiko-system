@@ -10,7 +10,7 @@ Projetado para eliminar a dependência de consultas manuais, anotações física
 
 - **Leitor de Código de Barras via Câmera:** leitura rápida no navegador usando `html5-qrcode`, com fallback para digitação manual.
 - **Gestão de Catálogo (Admin):** CRUD completo de Produtos, SKUs (grupos de preço) e Códigos de Barras.
-- **Pedidos de Etiquetas:** a equipe pede etiquetas de preço, com ou sem reajuste de 20%, e acompanha o andamento; o `ADMIN` vê todos os pedidos, copia os três preços e conclui.
+- **Pedidos de Etiquetas:** a equipe pede etiquetas de preço, com ou sem reajuste de 20%, a partir do scanner, do catálogo ou digitando o produto, e acompanha o andamento; o `ADMIN` vê todos os pedidos, copia os três preços e conclui, o que leva o reajuste ao preço do catálogo.
 - **Calculadora de Etiquetas (Admin):** calcula, a partir do preço no débito, os três preços da etiqueta (6x, crédito à vista e débito) e copia cada um.
 - **Gestão de Usuários (Admin):** criação, edição, redefinição de senha e exclusão de contas. Não há cadastro público; cada pessoa pode trocar a própria senha.
 - **Controle de Acesso por Papéis (RBAC):**
