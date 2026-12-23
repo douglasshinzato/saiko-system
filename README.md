@@ -16,6 +16,7 @@ Projetado para eliminar a dependência de consultas manuais, anotações física
 - **Controle de Acesso por Papéis (RBAC):**
   - `ADMIN`: acesso completo ao scanner e ao gerenciamento de produtos, SKUs, códigos de barras e usuários, além da calculadora de etiquetas.
   - `COLABORADOR`: consulta de preços via scanner ou busca manual, consulta do catálogo (produtos, SKUs e códigos de barras, sem criar, editar ou excluir), pedidos de etiquetas (só os próprios) e troca da própria senha.
+- **Impressão de Etiquetas (Admin):** imprime os pedidos na impressora da loja, pelo celular ou computador, com o [programa de impressão](./backend/print-agent/README.md).
 - **PWA Instalável:** suporte a instalação em dispositivos móveis e desktop (`vite-plugin-pwa`), além de alternância entre temas **Light**, **Dark** e **System**.
 
 ## Arquitetura e Modelo de Dados

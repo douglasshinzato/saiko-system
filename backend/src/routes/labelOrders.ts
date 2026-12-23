@@ -4,9 +4,12 @@ import { prisma } from '../lib/prisma.js'
 import {
   applyToCatalog,
   CatalogPriceChangedError,
+  matchesCatalog,
   retentionLimit,
   toOrderData,
 } from '../lib/labelOrder.js'
+import { labelTspl } from '../lib/labelTspl.js'
+import { printLabels } from '../lib/printQueue.js'
 import { containsText } from '../lib/search.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
@@ -15,6 +18,7 @@ import {
   labelOrderParamsSchema,
   labelOrderSchema,
   listLabelOrdersQuerySchema,
+  printLabelOrderSchema,
 } from '../schemas/labelOrder.js'
 
 const PAGE_SIZE = 20
@@ -25,6 +29,13 @@ const NOT_PENDING = { message: 'Este pedido já foi concluído ou cancelado.' }
 
 const PRICE_CHANGED = {
   message: 'O preço do produto mudou depois deste pedido. Cancele e refaça o pedido.',
+}
+
+const PRINTER_OFFLINE = {
+  message: 'O programa de impressão do computador da loja não está conectado. Nada foi impresso.',
+}
+const PRINT_UNCONFIRMED = {
+  message: 'A impressora não confirmou. Veja se as etiquetas saíram antes de tentar de novo.',
 }
 
 type SessionUser = { id: string; role: string }
@@ -146,6 +157,40 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       const order = await updatePending(id, { status: 'CANCELLED', closedAt: new Date() })
       if (!order) return reply.status(409).send(NOT_PENDING)
       return reply.send(order)
+    },
+  )
+
+  // POST — imprimir as etiquetas de um pedido pendente (somente ADMIN). Não conclui o pedido:
+  // quem imprime confere as etiquetas antes. O nome enviado só vale para esta impressão.
+  app.post(
+    '/:id/print',
+    {
+      schema: { params: labelOrderParamsSchema, body: printLabelOrderSchema },
+      onRequest: [requireAdmin],
+    },
+    async (request, reply) => {
+      const order = await prisma.labelOrder.findUnique({
+        where: { id: request.params.id },
+        include: { sku: true },
+      })
+      if (!order) return reply.status(404).send(NOT_FOUND)
+      if (order.status !== 'PENDING') return reply.status(409).send(NOT_PENDING)
+      if (order.sku && !matchesCatalog(order, order.sku.price)) {
+        return reply.status(409).send(PRICE_CHANGED)
+      }
+
+      const debit = Number(order.newPrice ?? order.price)
+      const outcome = await printLabels(labelTspl(request.body.labelName, debit, order.quantity))
+      switch (outcome.status) {
+        case 'sent':
+          return reply.status(204).send()
+        case 'offline':
+          return reply.status(503).send(PRINTER_OFFLINE)
+        case 'failed':
+          return reply.status(502).send({ message: outcome.message })
+        case 'unconfirmed':
+          return reply.status(504).send(PRINT_UNCONFIRMED)
+      }
     },
   )
 

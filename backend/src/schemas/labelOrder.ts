@@ -21,6 +21,17 @@ export const completeLabelOrderSchema = z.object({
   notes: z.string().trim().default(''),
 })
 
+// A impressora só recebe caracteres ASCII, e as aspas e a barra invertida quebrariam o comando.
+// A tela converte o nome antes de enviar (frontend/src/lib/labelText.ts).
+export const printLabelOrderSchema = z.object({
+  labelName: z
+    .string()
+    .trim()
+    .min(1, 'Nome na etiqueta obrigatório')
+    .max(20, 'O nome na etiqueta deve ter no máximo 20 letras')
+    .regex(/^[ !#-[\]-~]*$/, 'O nome na etiqueta tem caracteres que a impressora não aceita'),
+})
+
 export const labelOrderParamsSchema = z.object({
   id: z.string().uuid(),
 })

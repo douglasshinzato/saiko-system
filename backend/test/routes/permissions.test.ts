@@ -47,6 +47,7 @@ const adminRoutes = [
   ['POST', `/barcodes/sku/${ID}`],
   ['DELETE', `/barcodes/${ID}`],
   ['POST', `/label-orders/${ID}/complete`],
+  ['POST', `/label-orders/${ID}/print`],
 ] as const
 
 describe('sem login', () => {

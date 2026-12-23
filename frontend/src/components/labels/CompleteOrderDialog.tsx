@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LabelPriceRows } from './LabelPriceRows'
+import { PrintLabels } from './PrintLabels'
 
 const LABELS_PER_ROW = 3 // a impressora imprime fileiras de três etiquetas
 
@@ -24,7 +25,7 @@ interface CompleteOrderDialogProps {
   isLoading: boolean
 }
 
-// Reúne o que vai na etiqueta, para copiar, e conclui o pedido
+// Reúne o que vai na etiqueta, para imprimir ou copiar, e conclui o pedido
 export function CompleteOrderDialog({
   order,
   onClose,
@@ -86,6 +87,7 @@ export function CompleteOrderDialog({
         <div className="rounded-lg border p-4">
           <LabelPriceRows debit={Number(order.newPrice ?? order.price)} />
         </div>
+        <PrintLabels order={order} disabled={priceChanged} />
         <form
           id="complete-order-form"
           className="space-y-4"
@@ -101,6 +103,7 @@ export function CompleteOrderDialog({
           <Button
             id="complete-order-submit"
             type="submit"
+            variant="outline"
             className="w-full"
             disabled={isLoading || priceChanged}
           >
