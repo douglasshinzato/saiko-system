@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
+import { coverVideo } from '@/lib/cameraPreview'
 
 export const SCANNER_ELEMENT_ID = 'html5-qr-reader'
 
@@ -22,6 +23,7 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
   const [cameraError, setCameraError] = useState<string | null>(null)
   // Câmera em uso. Fica null assim que se pede para parar, mesmo que ela ainda esteja ligando
   const scannerRef = useRef<Html5Qrcode | null>(null)
+  const uncoverRef = useRef<(() => void) | null>(null)
   const onScanRef = useRef(onScan)
 
   // Manter referência atualizada do callback sem re-criar o efeito
@@ -50,6 +52,7 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
         await release(scanner)
         return
       }
+      uncoverRef.current = coverVideo(SCANNER_ELEMENT_ID)
       setIsScanning(true)
     } catch {
       if (scannerRef.current !== scanner) return
@@ -61,6 +64,8 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
   const stopScan = useCallback(async () => {
     const scanner = scannerRef.current
     scannerRef.current = null
+    uncoverRef.current?.()
+    uncoverRef.current = null
     if (scanner) await release(scanner)
     setIsScanning(false)
   }, [])
@@ -70,6 +75,8 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
     return () => {
       const scanner = scannerRef.current
       scannerRef.current = null
+      uncoverRef.current?.()
+      uncoverRef.current = null
       if (scanner) void release(scanner)
     }
   }, [])

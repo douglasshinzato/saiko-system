@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
 import { type LookupResult, formatPrice, formatSkuName } from '@/types/api'
@@ -172,6 +173,12 @@ export default function ScannerPage() {
                   {formatPrice(result.sku.price)}
                 </span>
               </div>
+
+              <Button asChild variant="outline" className="w-full gap-2">
+                <Link to={`/admin/products/${result.sku.product.id}/skus`}>
+                  <Package className="h-4 w-4" /> Ver produto
+                </Link>
+              </Button>
             </Card>
           )}
         </div>

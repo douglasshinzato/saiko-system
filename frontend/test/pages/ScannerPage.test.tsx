@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import { queryClient } from '@/lib/queryClient'
 import ScannerPage from '@/pages/ScannerPage'
 import { json, mockApi } from '../helpers/api'
@@ -26,7 +27,9 @@ function renderScanner(handlers: Parameters<typeof mockApi>[0]) {
   const fetchMock = mockApi(handlers)
   render(
     <QueryClientProvider client={queryClient}>
-      <ScannerPage />
+      <MemoryRouter>
+        <ScannerPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return fetchMock
@@ -48,6 +51,9 @@ describe('busca digitada', () => {
     screen.getByText('Marca: Shimano')
     screen.getByText('Anzol')
     screen.getByText(/R\$\s29,90/)
+    expect(screen.getByRole('link', { name: 'Ver produto' }).getAttribute('href')).toBe(
+      '/admin/products/p1/skus',
+    )
   })
 
   it('avisa quando o código não existe', async () => {

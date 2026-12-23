@@ -169,6 +169,26 @@ describe('exclusão', () => {
   })
 })
 
+it('edita o produto sem sair da página', async () => {
+  let current = product()
+  const update = vi.fn(() => {
+    current = product({ name: 'Chinu Kai' })
+    return json(current)
+  })
+  openPage([seven], { 'GET /products/p1': () => json(current), 'PUT /products/p1': update })
+  await clickButton('Editar produto')
+  await fill('Nome', 'Chinu Kai')
+  await clickButton('Salvar')
+
+  await screen.findByText('Chinu Kai #7')
+  expect(update).toHaveBeenCalledExactlyOnceWith({
+    brand: 'Shimano',
+    name: 'Chinu Kai',
+    category: 'Anzol',
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 it('colaborador vê preços e ordena, sem criar, editar ou excluir', async () => {
   openPage([seven], {}, employee)
   await screen.findByText(/R\$\s29,90/)
