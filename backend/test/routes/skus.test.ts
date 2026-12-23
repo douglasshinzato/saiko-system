@@ -269,3 +269,69 @@ describe('histórico de preço', () => {
     expect(await prisma.priceChange.count()).toBe(0)
   })
 })
+
+describe('código automático', () => {
+  const suggest = (productId: string, description: string) =>
+    app.inject({
+      method: 'GET',
+      url: `/skus/product/${productId}/suggested-code`,
+      query: { description },
+      headers,
+    })
+
+  it.each([
+    ['Marine', 'Chinu Sem Farpa', '#11', 'MAR-CSF-11'],
+    ['Marine', 'Chinu Sure', '#7', 'MAR-CS-7'],
+    ['Água Viva', 'Náilon', 'P ao GG', 'AGU-NAI-P-AO-GG'],
+    ['JB', 'Linha 4x', '0,25 mm', 'JB-L4-0-25-MM'],
+    ['Marine', 'Chinu Sure', '#', 'MAR-CS'],
+    ['!', '?', '#', 'SKU'],
+  ])('%s, %s, %s → %s', async (brand, name, description, code) => {
+    const product = await createProduct({ brand, name })
+    const response = await suggest(product.id, description)
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ sku: code })
+  })
+
+  it('ganha um número quando já existe, mesmo em outro produto e com outras maiúsculas', async () => {
+    const other = await createProduct({ brand: 'Marine', name: 'Chinu Slim' })
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    await createSku(other.id, { sku: 'mar-cs-7' })
+    expect((await suggest(product.id, '#7')).json()).toEqual({ sku: 'MAR-CS-7-2' })
+
+    await createSku(product.id, { sku: 'MAR-CS-7-2' })
+    expect((await suggest(product.id, '#7')).json()).toEqual({ sku: 'MAR-CS-7-3' })
+  })
+
+  it('não se confunde com códigos que só começam igual', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    await createSku(product.id, { sku: 'MAR-CS-11' })
+    expect((await suggest(product.id, '#1')).json()).toEqual({ sku: 'MAR-CS-1' })
+  })
+
+  it('exige a descrição e um produto existente', async () => {
+    const product = await createProduct()
+    expect((await suggest(product.id, ' ')).statusCode).toBe(400)
+    expect((await suggest(UNKNOWN_ID, '#7')).statusCode).toBe(404)
+  })
+
+  it('o cadastro sem código usa o automático', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    const create = () => post(product.id, { description: '#7', price: 10 })
+    expect((await create()).json().sku).toBe('MAR-CS-7')
+    expect((await create()).json().sku).toBe('MAR-CS-7-2')
+  })
+
+  it('não muda quando o produto é renomeado', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    const { id } = (await post(product.id, { description: '#7', price: 10 })).json()
+    const renamed = await app.inject({
+      method: 'PUT',
+      url: `/products/${product.id}`,
+      headers,
+      payload: { name: 'Outro Nome' },
+    })
+    expect(renamed.statusCode).toBe(200)
+    expect((await get(`/skus/${id}`)).json().sku).toBe('MAR-CS-7')
+  })
+})

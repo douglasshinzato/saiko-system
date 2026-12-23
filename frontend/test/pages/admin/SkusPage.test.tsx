@@ -96,16 +96,25 @@ describe('cadastro e edição', () => {
     },
   )
 
-  it('recusa código e descrição só com espaços', async () => {
+  it('recusa a descrição só com espaços', async () => {
     const create = vi.fn(() => json(eleven, 201))
     openPage([], { 'POST /skus/product/p1': create })
     await clickButton('Novo SKU')
-    await fill('Código SKU', '  ')
     await fill('Descrição', '  ')
     await fill('Preço (R$)', '10')
     await clickButton('Salvar')
-    expect(await screen.findAllByText('Obrigatório')).toHaveLength(2)
+    await screen.findByText('Obrigatório')
     expect(create).not.toHaveBeenCalled()
+  })
+
+  it('na edição, o código é obrigatório', async () => {
+    const update = vi.fn(() => json(seven))
+    openPage([seven], { 'PUT /skus/s1': update })
+    await clickButton('Editar CS-7')
+    await fill('Código SKU', '  ')
+    await clickButton('Salvar')
+    await screen.findByText('Obrigatório')
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('na edição, mostra o preço com vírgula e envia só o que foi preenchido', async () => {
@@ -130,6 +139,72 @@ describe('cadastro e edição', () => {
     await fillSku('10')
     await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith(message))
     expect(screen.getByLabelText<HTMLInputElement>('Código SKU').value).toBe('CS-11')
+  })
+})
+
+describe('código automático', () => {
+  const code = () => screen.getByLabelText<HTMLInputElement>('Código SKU').value
+  const openForm = async () => {
+    const suggest = vi.fn((_body: unknown, query?: URLSearchParams) =>
+      json({ sku: `MAR-CS-${query?.get('description')?.replace('#', '')}` }),
+    )
+    const create = vi.fn(() => json(eleven, 201))
+    openPage([seven], {
+      'GET /skus/product/p1/suggested-code': suggest,
+      'POST /skus/product/p1': create,
+    })
+    await clickButton('Novo SKU')
+    return { suggest, create }
+  }
+
+  it('preenche o campo e acompanha a descrição', async () => {
+    const { suggest } = await openForm()
+    await fill('Descrição', '#11')
+    await waitFor(() => expect(code()).toBe('MAR-CS-11'))
+    expect(suggest).toHaveBeenCalledOnce() // só depois da pausa na digitação
+
+    await fill('Descrição', '#12')
+    await waitFor(() => expect(code()).toBe('MAR-CS-12'))
+    await fill('Descrição', '')
+    await waitFor(() => expect(code()).toBe(''))
+  })
+
+  it('sem alteração no campo, deixa a API gerar o código', async () => {
+    const { create } = await openForm()
+    await fill('Descrição', '#11')
+    await waitFor(() => expect(code()).toBe('MAR-CS-11'))
+    await fill('Preço (R$)', '10')
+    await clickButton('Salvar')
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledExactlyOnceWith({ description: '#11', price: 10 }),
+    )
+  })
+
+  it('não substitui o código digitado', async () => {
+    const { create } = await openForm()
+    await fill('Descrição', '#11')
+    await waitFor(() => expect(code()).toBe('MAR-CS-11'))
+    await fill('Código SKU', 'MEU')
+    await fill('Descrição', '#12')
+    await fill('Preço (R$)', '10')
+    await clickButton('Salvar')
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledExactlyOnceWith({
+        sku: 'MEU',
+        description: '#12',
+        price: 10,
+      }),
+    )
+  })
+
+  it('não mexe no código ao editar um SKU', async () => {
+    const { suggest } = await openForm()
+    await userEvent.keyboard('{Escape}')
+    await clickButton('Editar CS-7')
+    await fill('Descrição', '#8')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(code()).toBe('CS-7')
+    expect(suggest).not.toHaveBeenCalled()
   })
 })
 

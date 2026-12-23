@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { prisma } from '../lib/prisma.js'
+import { suggestSkuCode } from '../lib/skuCode.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import {
@@ -7,6 +8,7 @@ import {
   updateSkuSchema,
   skuParamsSchema,
   skuByProductParamsSchema,
+  suggestedCodeQuerySchema,
 } from '../schemas/sku.js'
 
 export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -52,6 +54,20 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
+  // GET — código sugerido para um novo SKU do produto (somente ADMIN)
+  app.get(
+    '/product/:productId/suggested-code',
+    {
+      schema: { params: skuByProductParamsSchema, querystring: suggestedCodeQuerySchema },
+      onRequest: [requireAdmin],
+    },
+    async (request, reply) => {
+      const product = await prisma.product.findUnique({ where: { id: request.params.productId } })
+      if (!product) return reply.status(404).send({ message: 'Produto não encontrado.' })
+      return reply.send({ sku: await suggestSkuCode(product, request.query.description) })
+    },
+  )
+
   // POST — criar SKU em um produto (somente ADMIN)
   app.post(
     '/product/:productId',
@@ -65,8 +81,10 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
       const product = await prisma.product.findUnique({ where: { id: productId } })
       if (!product) return reply.status(404).send({ message: 'Produto não encontrado.' })
 
+      const code = request.body.sku ?? (await suggestSkuCode(product, request.body.description))
+
       const existingSku = await prisma.sku.findFirst({
-        where: { productId, sku: request.body.sku },
+        where: { productId, sku: code },
       })
 
       if (existingSku) {
@@ -76,7 +94,7 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
       }
 
       const sku = await prisma.sku.create({
-        data: { ...request.body, productId },
+        data: { ...request.body, sku: code, productId },
         include: { barcodes: true },
       })
       return reply.status(201).send(sku)
