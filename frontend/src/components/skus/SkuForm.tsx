@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { priceSchema } from '@/lib/price'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,11 +15,7 @@ const SUGGESTION_DELAY_MS = 300
 const editSkuSchema = z.object({
   sku: z.string().trim().min(1, 'Obrigatório'),
   description: z.string().trim().min(1, 'Obrigatório'),
-  price: z
-    .string()
-    .trim()
-    .regex(/^\d+([.,]\d{1,2})?$/, 'Preço inválido (ex: 29,90)')
-    .refine((price) => /[1-9]/.test(price), 'Preço inválido: deve ser maior que zero'),
+  price: priceSchema,
 })
 
 // No cadastro, o código em branco é gerado pela API

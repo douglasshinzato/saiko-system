@@ -9,6 +9,7 @@ const ScannerPage = lazy(() => import('../pages/ScannerPage'))
 const ProductsPage = lazy(() => import('../pages/admin/ProductsPage'))
 const SkusPage = lazy(() => import('../pages/admin/SkusPage'))
 const BarcodesPage = lazy(() => import('../pages/admin/BarcodesPage'))
+const CalculatorPage = lazy(() => import('../pages/admin/CalculatorPage'))
 const UsersPage = lazy(() => import('../pages/admin/UsersPage'))
 
 function Loading() {
@@ -57,7 +58,10 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <Layout />,
-        children: [{ path: '/admin/users', element: withSuspense(UsersPage) }],
+        children: [
+          { path: '/admin/calculator', element: withSuspense(CalculatorPage) },
+          { path: '/admin/users', element: withSuspense(UsersPage) },
+        ],
       },
     ],
   },
