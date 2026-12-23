@@ -25,7 +25,7 @@ Product ──< Sku ──< Barcode
 ```
 
 - **Product:** dados gerais do item (`brand`, `name`, `category`).
-- **Sku:** variações e grupos de preço vinculados a um produto (`sku`, `description`, `price`), com validação de unicidade por produto.
+- **Sku:** variações e grupos de preço vinculados a um produto (`sku`, `description`, `price`), com código único em todo o catálogo, sem diferenciar maiúsculas.
 - **Barcode:** códigos escaneáveis vinculados a um SKU. Cada código possui constraint `@unique`, garantindo que uma leitura aponte para um único SKU sem ambiguidade.
 
 > **Integridade transacional:** a exclusão de um SKU remove seus códigos de barras vinculados e, caso seja o último SKU do produto, remove automaticamente o produto pai dentro da mesma transação (`prisma.$transaction`).

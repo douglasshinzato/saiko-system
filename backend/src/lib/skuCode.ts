@@ -36,3 +36,15 @@ export async function suggestSkuCode(
   for (let suffix = 2; taken.has(code); suffix++) code = `${base}-${suffix}`
   return code
 }
+
+// Outro SKU, de qualquer produto, com o mesmo código, sem diferenciar maiúsculas
+export function findDuplicateSku(code: string, ignoreId?: string) {
+  return prisma.sku.findFirst({
+    where: {
+      id: { not: ignoreId },
+      // Nesta comparação "_" e "%" são curingas, então precisam de escape
+      sku: { equals: code.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' },
+    },
+    include: { product: true },
+  })
+}

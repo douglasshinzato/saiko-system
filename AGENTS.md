@@ -17,7 +17,7 @@ Diretrizes técnicas, decisões arquiteturais e convenções de código para o r
 Hierarquia principal: `Product → Sku → Barcode`.
 
 - **Unicidade de código de barras:** `Barcode.barcode` possui constraint `@unique`, garantindo mapeamento determinístico (um código de barras aponta para um único SKU). Erros de duplicidade devem retornar `409 Conflict` com mensagem amigável.
-- **Unicidade de SKU por produto:** não permitir o cadastro ou edição de dois SKUs com o mesmo código sob o mesmo `productId` (`409 Conflict`).
+- **Unicidade de SKU:** não permitir o cadastro ou edição de um SKU com o código de outro, seja qual for o produto, sem diferenciar maiúsculas (`409 Conflict`). Os repetidos anteriores à regra continuam editáveis.
 - **SKU automático:** sem código no cadastro, a API gera `MARCA-PRODUTO-VARIAÇÃO` (`src/lib/skuCode.ts`): três letras da marca, as iniciais do nome (ou três letras, se for uma palavra só) e a descrição, como `MAR-CSF-11`. Se o código já existir em qualquer produto, ganha um número no final. O código continua editável e não muda quando o produto é renomeado.
 - **Produtos duplicados:** não permitir dois produtos com a mesma marca e o mesmo nome, ignorando maiúsculas, acentos e espaços extras, seja qual for a categoria (`409 Conflict`). Os duplicados anteriores à regra continuam editáveis.
 - **Exclusão transacional e limpeza de órfãos:** ao excluir um SKU (`DELETE /skus/:id`), remover primeiro os códigos de barras vinculados e, caso seja o último SKU do produto, excluir também o produto pai dentro da mesma transação (`prisma.$transaction`). Excluir um produto (`DELETE /products/:id`) apaga, na mesma transação, seus SKUs e códigos de barras.

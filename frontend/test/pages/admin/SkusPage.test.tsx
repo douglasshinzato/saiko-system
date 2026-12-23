@@ -134,7 +134,7 @@ describe('cadastro e edição', () => {
   })
 
   it('código repetido mostra o motivo e mantém o formulário aberto', async () => {
-    const message = 'Já existe um SKU com este código neste produto.'
+    const message = 'O código "CS-11" já está em uso no SKU Chinu Sure #11.'
     openPage([seven], { 'POST /skus/product/p1': () => json({ message }, 409) })
     await fillSku('10')
     await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith(message))
