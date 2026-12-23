@@ -17,7 +17,7 @@ import { ThemeToggle } from './ThemeToggle'
 
 const navLinks = [
   { to: '/scanner', label: 'Scanner', icon: ScanBarcode, adminOnly: false },
-  { to: '/admin/products', label: 'Produtos', icon: Package, adminOnly: true },
+  { to: '/admin/products', label: 'Produtos', icon: Package, adminOnly: false },
   { to: '/admin/users', label: 'Usuários', icon: Users, adminOnly: true },
 ]
 

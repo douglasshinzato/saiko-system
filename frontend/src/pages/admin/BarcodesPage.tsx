@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { Plus, Trash2, ArrowLeft, Loader2, ScanBarcode, X, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
+import { useAuth } from '@/hooks/useAuth'
 import type { Barcode, Sku } from '@/types/api'
 import { formatSkuName } from '@/types/api'
 import { Button } from '@/components/ui/button'
@@ -52,6 +53,7 @@ type BarcodeFormData = z.infer<typeof barcodeSchema>
 export default function BarcodesPage() {
   const { skuId } = useParams<{ skuId: string }>()
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
 
   const { data: sku, isLoading: loadingSku } = useQuery<Sku>({
@@ -153,88 +155,90 @@ export default function BarcodesPage() {
             )}
           </div>
         </div>
-        <Dialog
-          open={createOpen}
-          onOpenChange={(o) => {
-            setCreateOpen(o)
-            if (!o) {
-              reset()
-              stopScan() // também cancela uma câmera que ainda está ligando
-            }
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button id="btn-new-barcode" className="w-full sm:w-auto gap-2">
-              <Plus className="h-4 w-4" /> Novo Código
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Adicionar Código de Barras</DialogTitle>
-            </DialogHeader>
-
-            <div className="space-y-4 pt-2">
-              <div id={SCANNER_ELEMENT_ID} className="w-full overflow-hidden rounded-lg" />
-
-              {cameraError && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{cameraError}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="flex justify-center">
-                {!isScanning ? (
-                  <Button
-                    id="btn-start-scan"
-                    variant="outline"
-                    className="w-full gap-2"
-                    onClick={startScan}
-                  >
-                    <ScanBarcode className="h-4 w-4" /> Usar Câmera
-                  </Button>
-                ) : (
-                  <Button
-                    id="btn-stop-scan"
-                    variant="secondary"
-                    className="w-full gap-2"
-                    onClick={stopScan}
-                  >
-                    <X className="h-4 w-4" /> Fechar Câmera
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <form
-              id="barcode-form"
-              onSubmit={handleSubmit((d) => createMutation.mutate(d))}
-              className="space-y-4"
-            >
-              <div className="space-y-2">
-                <Label htmlFor="barcode-input">Código de Barras</Label>
-                <Input
-                  id="barcode-input"
-                  placeholder="Escaneie ou digite o código"
-                  autoFocus
-                  {...register('barcode')}
-                />
-                {errors.barcode && (
-                  <p className="text-sm text-destructive">{errors.barcode.message}</p>
-                )}
-              </div>
-              <Button
-                id="barcode-form-submit"
-                type="submit"
-                className="w-full"
-                disabled={createMutation.isPending}
-              >
-                {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{' '}
-                Adicionar
+        {isAdmin && (
+          <Dialog
+            open={createOpen}
+            onOpenChange={(o) => {
+              setCreateOpen(o)
+              if (!o) {
+                reset()
+                stopScan() // também cancela uma câmera que ainda está ligando
+              }
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button id="btn-new-barcode" className="w-full sm:w-auto gap-2">
+                <Plus className="h-4 w-4" /> Novo Código
               </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Adicionar Código de Barras</DialogTitle>
+              </DialogHeader>
+
+              <div className="space-y-4 pt-2">
+                <div id={SCANNER_ELEMENT_ID} className="w-full overflow-hidden rounded-lg" />
+
+                {cameraError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{cameraError}</AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="flex justify-center">
+                  {!isScanning ? (
+                    <Button
+                      id="btn-start-scan"
+                      variant="outline"
+                      className="w-full gap-2"
+                      onClick={startScan}
+                    >
+                      <ScanBarcode className="h-4 w-4" /> Usar Câmera
+                    </Button>
+                  ) : (
+                    <Button
+                      id="btn-stop-scan"
+                      variant="secondary"
+                      className="w-full gap-2"
+                      onClick={stopScan}
+                    >
+                      <X className="h-4 w-4" /> Fechar Câmera
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <form
+                id="barcode-form"
+                onSubmit={handleSubmit((d) => createMutation.mutate(d))}
+                className="space-y-4"
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="barcode-input">Código de Barras</Label>
+                  <Input
+                    id="barcode-input"
+                    placeholder="Escaneie ou digite o código"
+                    autoFocus
+                    {...register('barcode')}
+                  />
+                  {errors.barcode && (
+                    <p className="text-sm text-destructive">{errors.barcode.message}</p>
+                  )}
+                </div>
+                <Button
+                  id="barcode-form-submit"
+                  type="submit"
+                  className="w-full"
+                  disabled={createMutation.isPending}
+                >
+                  {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{' '}
+                  Adicionar
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       <div className="rounded-lg border">
@@ -243,7 +247,7 @@ export default function BarcodesPage() {
             <TableRow>
               <TableHead>Código de Barras</TableHead>
               <TableHead className="hidden sm:table-cell">Adicionado em</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              {isAdmin && <TableHead className="text-right">Ações</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -256,7 +260,7 @@ export default function BarcodesPage() {
                   <TableCell className="hidden sm:table-cell">
                     <Skeleton className="h-4 w-24" />
                   </TableCell>
-                  <TableCell />
+                  {isAdmin && <TableCell />}
                 </TableRow>
               ))}
             {barcodes?.map((b) => (
@@ -269,46 +273,51 @@ export default function BarcodesPage() {
                 <TableCell className="hidden sm:table-cell text-muted-foreground text-sm">
                   {new Date(b.createdAt).toLocaleDateString('pt-BR')}
                 </TableCell>
-                <TableCell>
-                  <div className="flex justify-end">
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          id={`btn-delete-barcode-${b.id}`}
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remover ${b.barcode}`}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Remover código?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            O código <strong className="font-mono">{b.barcode}</strong> será
-                            removido permanentemente.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => deleteMutation.mutate(b.id)}
+                {isAdmin && (
+                  <TableCell>
+                    <div className="flex justify-end">
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            id={`btn-delete-barcode-${b.id}`}
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remover ${b.barcode}`}
+                            className="text-destructive hover:text-destructive"
                           >
-                            Remover
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </TableCell>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover código?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              O código <strong className="font-mono">{b.barcode}</strong> será
+                              removido permanentemente.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive hover:bg-destructive/90"
+                              onClick={() => deleteMutation.mutate(b.id)}
+                            >
+                              Remover
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
             {!loadingBarcodes && barcodes?.length === 0 && (
               <TableRow>
-                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={isAdmin ? 3 : 2}
+                  className="py-10 text-center text-muted-foreground"
+                >
                   Nenhum código cadastrado ainda.
                 </TableCell>
               </TableRow>

@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { Plus, Pencil, Trash2, Barcode, ArrowLeft, ArrowUpDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
+import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
 import { formatPrice, formatSkuName } from '@/types/api'
 import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
@@ -103,6 +104,7 @@ export default function SkusPage() {
   const { productId } = useParams<{ productId: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
   const [editSku, setEditSku] = useState<Sku | null>(null)
   const [sort, setSort] = useState<SkuSort>(loadSkuSort)
@@ -116,6 +118,7 @@ export default function SkusPage() {
     queryKey: ['skus', productId],
     queryFn: () => api.get<Sku[]>(`/skus/product/${productId}`),
     enabled: !!productId,
+    staleTime: 0, // a equipe consulta preços aqui, então cada visita busca os atuais
   })
 
   // Os cards exibem o nome do produto, então só aparecem quando os dois carregam
@@ -213,19 +216,21 @@ export default function SkusPage() {
             )}
           </div>
         </div>
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogTrigger asChild>
-            <Button id="btn-new-sku" className="w-full sm:w-auto gap-2">
-              <Plus className="h-4 w-4" /> Novo SKU
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Novo SKU</DialogTitle>
-            </DialogHeader>
-            <SkuForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
-          </DialogContent>
-        </Dialog>
+        {isAdmin && (
+          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <DialogTrigger asChild>
+              <Button id="btn-new-sku" className="w-full sm:w-auto gap-2">
+                <Plus className="h-4 w-4" /> Novo SKU
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Novo SKU</DialogTitle>
+              </DialogHeader>
+              <SkuForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       {sortedSkus.length > 0 && (
@@ -298,66 +303,74 @@ export default function SkusPage() {
                     <Barcode className="h-4 w-4" /> Códigos
                   </Button>
                 </Link>
-                <Dialog open={editSku?.id === sku.id} onOpenChange={(o) => !o && setEditSku(null)}>
-                  <DialogTrigger asChild>
-                    <Button
-                      id={`btn-edit-sku-${sku.id}`}
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Editar ${sku.sku}`}
-                      onClick={() => setEditSku(sku)}
+                {isAdmin && (
+                  <>
+                    <Dialog
+                      open={editSku?.id === sku.id}
+                      onOpenChange={(o) => !o && setEditSku(null)}
                     >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Editar SKU</DialogTitle>
-                    </DialogHeader>
-                    <SkuForm
-                      defaultValues={{
-                        sku: sku.sku,
-                        description: sku.description,
-                        price: sku.price.replace('.', ','),
-                      }}
-                      onSubmit={updateMutation.mutate}
-                      isLoading={updateMutation.isPending}
-                    />
-                  </DialogContent>
-                </Dialog>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      id={`btn-delete-sku-${sku.id}`}
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Excluir ${sku.sku}`}
-                      className="text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        O SKU <strong>{formatSkuName(product?.name ?? '', sku.description)}</strong>{' '}
-                        ({sku.sku}) e todos os seus códigos de barras serão excluídos.
-                        {sortedSkus.length === 1 &&
-                          ' Como é o único SKU, o produto pai também será excluído.'}
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction
-                        className="bg-destructive hover:bg-destructive/90"
-                        onClick={() => deleteMutation.mutate(sku.id)}
-                      >
-                        Excluir
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          id={`btn-edit-sku-${sku.id}`}
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Editar ${sku.sku}`}
+                          onClick={() => setEditSku(sku)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Editar SKU</DialogTitle>
+                        </DialogHeader>
+                        <SkuForm
+                          defaultValues={{
+                            sku: sku.sku,
+                            description: sku.description,
+                            price: sku.price.replace('.', ','),
+                          }}
+                          onSubmit={updateMutation.mutate}
+                          isLoading={updateMutation.isPending}
+                        />
+                      </DialogContent>
+                    </Dialog>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          id={`btn-delete-sku-${sku.id}`}
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Excluir ${sku.sku}`}
+                          className="text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            O SKU{' '}
+                            <strong>{formatSkuName(product?.name ?? '', sku.description)}</strong> (
+                            {sku.sku}) e todos os seus códigos de barras serão excluídos.
+                            {sortedSkus.length === 1 &&
+                              ' Como é o único SKU, o produto pai também será excluído.'}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-destructive hover:bg-destructive/90"
+                            onClick={() => deleteMutation.mutate(sku.id)}
+                          >
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
