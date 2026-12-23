@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { Plus, Pencil, Trash2, Tag, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
+import { useAuth } from '@/hooks/useAuth'
 import type { Product } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -87,6 +88,7 @@ function ProductForm({
 
 export default function ProductsPage() {
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
   const [editProduct, setEditProduct] = useState<Product | null>(null)
 
@@ -142,7 +144,9 @@ export default function ProductsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Produtos</h1>
-          <p className="text-sm text-muted-foreground">Gerencie o catálogo de produtos</p>
+          <p className="text-sm text-muted-foreground">
+            {isAdmin ? 'Gerencie' : 'Consulte'} o catálogo de produtos
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Input
@@ -151,19 +155,24 @@ export default function ProductsPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full sm:w-64"
           />
-          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild>
-              <Button id="btn-new-product" className="gap-2 shrink-0">
-                <Plus className="h-4 w-4" /> Novo Produto
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Novo Produto</DialogTitle>
-              </DialogHeader>
-              <ProductForm onSubmit={createMutation.mutate} isLoading={createMutation.isPending} />
-            </DialogContent>
-          </Dialog>
+          {isAdmin && (
+            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+              <DialogTrigger asChild>
+                <Button id="btn-new-product" className="gap-2 shrink-0">
+                  <Plus className="h-4 w-4" /> Novo Produto
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Novo Produto</DialogTitle>
+                </DialogHeader>
+                <ProductForm
+                  onSubmit={createMutation.mutate}
+                  isLoading={createMutation.isPending}
+                />
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 
@@ -174,7 +183,7 @@ export default function ProductsPage() {
               <TableHead>Marca</TableHead>
               <TableHead>Nome</TableHead>
               <TableHead className="hidden sm:table-cell">Categoria</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead className="text-right">{isAdmin ? 'Ações' : 'SKUs'}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -208,71 +217,75 @@ export default function ProductsPage() {
                         <Tag className="h-4 w-4" />
                       </Button>
                     </Link>
-                    <Dialog
-                      open={editProduct?.id === product.id}
-                      onOpenChange={(o) => !o && setEditProduct(null)}
-                    >
-                      <DialogTrigger asChild>
-                        <Button
-                          id={`btn-edit-${product.id}`}
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Editar ${product.name}`}
-                          onClick={() => setEditProduct(product)}
+                    {isAdmin && (
+                      <>
+                        <Dialog
+                          open={editProduct?.id === product.id}
+                          onOpenChange={(o) => !o && setEditProduct(null)}
                         >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Editar Produto</DialogTitle>
-                        </DialogHeader>
-                        <ProductForm
-                          defaultValues={{
-                            brand: product.brand,
-                            name: product.name,
-                            category: product.category,
-                          }}
-                          onSubmit={updateMutation.mutate}
-                          isLoading={updateMutation.isPending}
-                        />
-                      </DialogContent>
-                    </Dialog>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          id={`btn-delete-${product.id}`}
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Excluir ${product.name}`}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Excluir produto?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Isso excluirá{' '}
-                            <strong>
-                              {product.brand} {product.name}
-                            </strong>{' '}
-                            e todos os seus SKUs e códigos de barras. Esta ação não pode ser
-                            desfeita.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => deleteMutation.mutate(product.id)}
-                          >
-                            Excluir
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                          <DialogTrigger asChild>
+                            <Button
+                              id={`btn-edit-${product.id}`}
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Editar ${product.name}`}
+                              onClick={() => setEditProduct(product)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Editar Produto</DialogTitle>
+                            </DialogHeader>
+                            <ProductForm
+                              defaultValues={{
+                                brand: product.brand,
+                                name: product.name,
+                                category: product.category,
+                              }}
+                              onSubmit={updateMutation.mutate}
+                              isLoading={updateMutation.isPending}
+                            />
+                          </DialogContent>
+                        </Dialog>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              id={`btn-delete-${product.id}`}
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Excluir ${product.name}`}
+                              className="text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir produto?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Isso excluirá{' '}
+                                <strong>
+                                  {product.brand} {product.name}
+                                </strong>{' '}
+                                e todos os seus SKUs e códigos de barras. Esta ação não pode ser
+                                desfeita.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive hover:bg-destructive/90"
+                                onClick={() => deleteMutation.mutate(product.id)}
+                              >
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

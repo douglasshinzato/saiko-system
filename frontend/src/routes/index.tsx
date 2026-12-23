@@ -40,7 +40,13 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <Layout />,
-        children: [{ path: '/scanner', element: withSuspense(ScannerPage) }],
+        children: [
+          { path: '/scanner', element: withSuspense(ScannerPage) },
+          // Colaboradores só consultam: as telas escondem as ações e a API as recusa
+          { path: '/admin/products', element: withSuspense(ProductsPage) },
+          { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
+          { path: '/admin/skus/:skuId/barcodes', element: withSuspense(BarcodesPage) },
+        ],
       },
     ],
   },
@@ -51,12 +57,7 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <Layout />,
-        children: [
-          { path: '/admin/products', element: withSuspense(ProductsPage) },
-          { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
-          { path: '/admin/skus/:skuId/barcodes', element: withSuspense(BarcodesPage) },
-          { path: '/admin/users', element: withSuspense(UsersPage) },
-        ],
+        children: [{ path: '/admin/users', element: withSuspense(UsersPage) }],
       },
     ],
   },

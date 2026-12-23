@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProductsPage from '@/pages/admin/ProductsPage'
 import type { Product } from '@/types/api'
 import { json, mockApi } from '../../helpers/api'
+import { admin, employee, saveSession } from '../../helpers/auth'
 import { product } from '../../helpers/catalog'
 import { clickButton, fill, renderPage } from '../../helpers/page'
 
@@ -14,8 +15,17 @@ beforeEach(() => toastError.mockClear())
 const chinu = product()
 const vara = product({ id: 'p2', brand: 'Daiwa', name: 'Vara Laguna', category: 'Vara' })
 
-function openPage(products: Product[], handlers: Parameters<typeof mockApi>[0] = {}) {
-  mockApi({ 'GET /products': () => json(products), ...handlers })
+function openPage(
+  products: Product[],
+  handlers: Parameters<typeof mockApi>[0] = {},
+  currentUser = admin,
+) {
+  saveSession(currentUser)
+  mockApi({
+    'GET /auth/me': () => json(currentUser),
+    'GET /products': () => json(products),
+    ...handlers,
+  })
   renderPage('/admin/products', { '/admin/products': <ProductsPage /> })
 }
 
@@ -149,4 +159,12 @@ describe('exclusão', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(remove).not.toHaveBeenCalled()
   })
+})
+
+it('colaborador consulta e busca, sem criar, editar ou excluir', async () => {
+  openPage([chinu, vara], {}, employee)
+  await screen.findByText('Chinu Sure')
+  await search('laguna')
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/admin/products/p2/skus')
+  expect(screen.getAllByRole('button').map((button) => button.title)).toEqual(['SKUs'])
 })

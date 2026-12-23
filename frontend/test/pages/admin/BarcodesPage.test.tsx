@@ -6,6 +6,7 @@ import BarcodesPage from '@/pages/admin/BarcodesPage'
 import SkusPage from '@/pages/admin/SkusPage'
 import type { Barcode } from '@/types/api'
 import { json, mockApi } from '../../helpers/api'
+import { admin, employee, saveSession } from '../../helpers/auth'
 import { camera } from '../../helpers/camera'
 import { barcode, product, sku } from '../../helpers/catalog'
 import { clickButton, fill, renderPage } from '../../helpers/page'
@@ -22,8 +23,11 @@ function openPage(
   barcodes: Barcode[],
   handlers: Parameters<typeof mockApi>[0] = {},
   path = '/admin/skus/s1/barcodes',
+  currentUser = admin,
 ) {
+  saveSession(currentUser)
   mockApi({
+    'GET /auth/me': () => json(currentUser),
     'GET /skus/s1': () => json(sku({ product: product() })),
     'GET /barcodes/sku/s1': () => json(barcodes),
     'GET /products/p1': () => json(product()),
@@ -140,4 +144,11 @@ it('a contagem na tela de SKUs acompanha os códigos adicionados', async () => {
   await screen.findByText('789')
   await userEvent.click(screen.getByRole('link'))
   await screen.findByText('1 código')
+})
+
+it('colaborador vê os códigos, sem adicionar ou remover', async () => {
+  openPage([barcode()], {}, undefined, employee)
+  await screen.findByText('789')
+  expect(screen.queryByRole('button', { name: /Novo|Remover/ })).toBeNull()
+  expect(screen.queryByText('Ações')).toBeNull()
 })

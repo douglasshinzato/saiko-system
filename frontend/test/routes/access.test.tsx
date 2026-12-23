@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, render, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { RouterProvider } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/hooks/useAuth'
@@ -8,12 +8,7 @@ import { router } from '@/routes'
 import { json, mockApi } from '../helpers/api'
 import { type TestUser, admin, employee, saveSession } from '../helpers/auth'
 
-const adminPaths = [
-  '/admin/products',
-  '/admin/products/p1/skus',
-  '/admin/skus/s1/barcodes',
-  '/admin/users',
-]
+const catalogPaths = ['/admin/products', '/admin/products/p1/skus', '/admin/skus/s1/barcodes']
 
 // Usa as rotas reais do app. As telas podem carregar vazias: aqui só importa aonde a pessoa chega.
 async function open(path: string, currentUser?: TestUser) {
@@ -40,22 +35,40 @@ const waitForUser = () =>
   waitFor(() => expect(queryClient.isFetching({ queryKey: ['me'] })).toBe(0))
 
 describe('sem login', () => {
-  it.each(['/', '/scanner', '/nao-existe', ...adminPaths])('%s leva ao login', async (path) => {
-    await open(path)
-    await expectPath('/login')
-  })
+  it.each(['/', '/scanner', '/nao-existe', '/admin/users', ...catalogPaths])(
+    '%s leva ao login',
+    async (path) => {
+      await open(path)
+      await expectPath('/login')
+    },
+  )
 })
 
 describe('colaborador', () => {
-  it.each(['/', '/login', '/nao-existe', ...adminPaths])('%s leva ao scanner', async (path) => {
+  it.each(['/', '/login', '/nao-existe', '/admin/users'])('%s leva ao scanner', async (path) => {
     saveSession(employee)
     await open(path, employee)
     await expectPath('/scanner')
   })
+
+  it.each(catalogPaths)('abre %s', async (path) => {
+    saveSession(employee)
+    await open(path, employee)
+    await waitForUser()
+    await expectPath(path)
+  })
+
+  it('vê Produtos no menu, mas não Usuários', async () => {
+    saveSession(employee)
+    await open('/scanner', employee)
+    await screen.findByRole('link', { name: 'Produtos' })
+    await waitForUser()
+    expect(screen.queryByRole('link', { name: 'Usuários' })).toBeNull()
+  })
 })
 
 describe('administrador', () => {
-  it.each(['/scanner', ...adminPaths])('abre %s', async (path) => {
+  it.each(['/scanner', '/admin/users', ...catalogPaths])('abre %s', async (path) => {
     saveSession(admin)
     await open(path, admin)
     await waitForUser()

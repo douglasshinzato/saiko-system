@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SkusPage from '@/pages/admin/SkusPage'
 import type { Sku } from '@/types/api'
 import { json, mockApi } from '../../helpers/api'
+import { admin, employee, saveSession } from '../../helpers/auth'
 import { barcode, product, sku } from '../../helpers/catalog'
 import { clickButton, fill, renderPage } from '../../helpers/page'
 
@@ -14,8 +15,10 @@ beforeEach(() => toastError.mockClear())
 const seven = sku({ barcodes: [barcode()] })
 const eleven = sku({ id: 's2', sku: 'CS-11', description: '#11', price: '19.5' })
 
-function openPage(skus: Sku[], handlers: Parameters<typeof mockApi>[0] = {}) {
+function openPage(skus: Sku[], handlers: Parameters<typeof mockApi>[0] = {}, currentUser = admin) {
+  saveSession(currentUser)
   mockApi({
+    'GET /auth/me': () => json(currentUser),
     'GET /products/p1': () => json(product()),
     'GET /skus/product/p1': () => json(skus),
     ...handlers,
@@ -164,4 +167,12 @@ describe('exclusão', () => {
     await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith('Erro interno'))
     screen.getByText('Chinu Sure #7')
   })
+})
+
+it('colaborador vê preços e ordena, sem criar, editar ou excluir', async () => {
+  openPage([seven], {}, employee)
+  await screen.findByText(/R\$\s29,90/)
+  screen.getByRole('button', { name: /Ordenar/ })
+  screen.getByRole('link', { name: 'Códigos' })
+  expect(screen.queryByRole('button', { name: /Novo|Editar|Excluir/ })).toBeNull()
 })
