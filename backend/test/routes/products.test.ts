@@ -68,13 +68,16 @@ describe('GET /products', () => {
     ['nome', 'LAGUNA'],
     ['marca', 'daiwa'],
     ['categoria', 'vara'],
+    ['SKU', 'DAI-LAG-10'],
+    ['parte do SKU, em minúsculas', 'dai-lag'],
     ['código de barras', '7899933238573'],
     ['texto com espaços em volta', ' laguna '],
   ])('busca por %s', async (_case, search) => {
-    await createProduct()
+    const anzol = await createProduct()
+    await createSku(anzol.id)
     const vara = await createProduct({ brand: 'Daiwa', name: 'Laguna', category: 'Vara' })
-    await createSku(vara.id, { sku: 'A', barcodes: ['7899933238573', '111'] })
-    await createSku(vara.id, { sku: 'B', barcodes: ['222'] })
+    await createSku(vara.id, { sku: 'DAI-LAG-10', barcodes: ['7899933238573', '111'] })
+    await createSku(vara.id, { sku: 'DAI-LAG-11', barcodes: ['222'] })
 
     expect(await names({ search })).toEqual(['Laguna'])
   })
