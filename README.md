@@ -125,6 +125,14 @@ cd frontend
 npm test
 ```
 
+Os testes de ponta a ponta (`e2e/`) abrem o navegador e usam as telas com a API e o banco de verdade, em portas próprias (3100 e 4300) e no banco `saiko_e2e`, criado automaticamente. Precisam do Docker e das dependências das três pastas:
+
+```bash
+npm install
+npx playwright install chromium   # só na primeira vez
+npm run e2e
+```
+
 A cada pull request e a cada push na `main`, o GitHub Actions roda os testes, o build, a checagem de tipos, o lint e a verificação de formatação (`.github/workflows/tests.yml`).
 
 ## Verificação e Formatação

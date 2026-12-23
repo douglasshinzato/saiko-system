@@ -82,3 +82,36 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+
+  # As telas com a API e o banco de verdade, no navegador
+  ponta-a-ponta:
+    name: Ponta a ponta
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: saiko_user
+          POSTGRES_PASSWORD: saiko_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saiko_user"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

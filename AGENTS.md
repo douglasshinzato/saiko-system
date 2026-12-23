@@ -57,8 +57,11 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **Lint:** `oxlint`.
 - **Testes:** Vitest com `jsdom` e Testing Library, em `frontend/test/`, configurado em `vitest.config.ts` (sem PWA nem HTTPS). A API é simulada; os testes não precisam do backend.
 
+### Testes de ponta a ponta
+- Playwright, em `e2e/`, configurado em `playwright.config.ts` (`npm run e2e` na raiz): as telas com a API e um PostgreSQL real, no banco `saiko_e2e`. Só para os caminhos principais; as regras e os casos de erro ficam nos testes do backend e do frontend.
+
 ### Integração contínua
-- GitHub Actions, em `.github/workflows/tests.yml`: roda verificação de formatação, build, checagem de tipos, lint e testes a cada pull request e a cada push na `main`, sem segredos nem acesso ao Neon.
+- GitHub Actions, em `.github/workflows/tests.yml`: roda verificação de formatação, build, checagem de tipos, lint, testes e testes de ponta a ponta a cada pull request e a cada push na `main`, sem segredos nem acesso ao Neon.
 
 ---
 
@@ -99,8 +102,9 @@ Tipos aceitos: `feat`, `fix`, `refactor`, `chore`, `docs`, `style`, `test`, `ci`
 ## 5. Comandos Úteis
 
 ```bash
-# Formatação (na raiz)
+# Na raiz: formatação e testes de ponta a ponta
 npm run format
+npm run e2e
 
 # Banco local
 docker compose up -d
