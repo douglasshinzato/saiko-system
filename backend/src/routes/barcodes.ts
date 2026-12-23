@@ -35,6 +35,9 @@ export const barcodeRoutes: FastifyPluginAsyncZod = async (app) => {
       const { skuId } = request.params
       const { barcode } = request.body
 
+      const sku = await prisma.sku.findUnique({ where: { id: skuId } })
+      if (!sku) return reply.status(404).send({ message: 'SKU não encontrado.' })
+
       try {
         const created = await prisma.barcode.create({
           data: { barcode, skuId },
@@ -60,7 +63,12 @@ export const barcodeRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     { schema: { params: barcodeParamsSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
-      await prisma.barcode.delete({ where: { id: request.params.id } })
+      const { id } = request.params
+
+      const barcode = await prisma.barcode.findUnique({ where: { id } })
+      if (!barcode) return reply.status(404).send({ message: 'Código de barras não encontrado.' })
+
+      await prisma.barcode.delete({ where: { id } })
       return reply.status(204).send()
     },
   )

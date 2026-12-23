@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const createBarcodeSchema = z.object({
-  barcode: z.string().min(1, 'Código de barras obrigatório'),
+  barcode: z.string().trim().min(1, 'Código de barras obrigatório'),
 })
 
 export const barcodeParamsSchema = z.object({
