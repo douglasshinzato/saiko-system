@@ -67,7 +67,7 @@ Product ──< Sku ──< Barcode
 ## Como Executar Localmente
 
 ### Pré-requisitos
-- Node.js `22.21+` ou `24.10+`
+- Node.js `22.21+` ou `24.10+` (o `.nvmrc` fixa a versão 24, a mesma do GitHub Actions e dos servidores)
 - Docker e Docker Compose (ou uma instância local do PostgreSQL)
 
 ### 1. Subir o banco de dados
@@ -122,7 +122,22 @@ cd frontend
 npm test
 ```
 
-A cada pull request e a cada push na `main`, o GitHub Actions roda os testes, o build e o lint (`.github/workflows/tests.yml`).
+A cada pull request e a cada push na `main`, o GitHub Actions roda os testes, o build, a checagem de tipos, o lint e a verificação de formatação (`.github/workflows/tests.yml`).
+
+## Verificação e Formatação
+
+```bash
+# Em backend/
+npm run typecheck
+npm run lint
+
+# Em frontend/ (o build já checa os tipos)
+npm run build
+npm run lint
+
+# Na raiz: formata o projeto inteiro com o Prettier (rode npm install na raiz antes)
+npm run format
+```
 
 ## Infraestrutura de Produção
 

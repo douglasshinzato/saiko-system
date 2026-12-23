@@ -1,10 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { requireAuth } from './requireAuth.js'
 
-export async function requireAdmin(
-  request: FastifyRequest,
-  reply: FastifyReply,
-) {
+export async function requireAdmin(request: FastifyRequest, reply: FastifyReply) {
   await requireAuth(request, reply)
   if (reply.sent) return reply
 

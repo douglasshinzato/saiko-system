@@ -53,9 +53,7 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
       setIsScanning(true)
     } catch {
       if (scannerRef.current !== scanner) return
-      setCameraError(
-        'Não foi possível acessar a câmera. Verifique se você concedeu permissão.',
-      )
+      setCameraError('Não foi possível acessar a câmera. Verifique se você concedeu permissão.')
       scannerRef.current = null
     }
   }, [])

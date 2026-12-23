@@ -1,12 +1,17 @@
 {
   "name": "saiko-system",
   "private": true,
-  "description": "Monorepo — CSpell dictionaries (devDependency da raiz, usado pela extensão VS Code)",
+  "description": "Monorepo — Prettier e dicionários do CSpell (usados pela extensão do VS Code)",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
   "devDependencies": {
     "@cspell/dict-css": "^4.0.17",
     "@cspell/dict-html": "^4.0.10",
     "@cspell/dict-node": "^5.0.5",
     "@cspell/dict-npm": "^5.1.11",
-    "@cspell/dict-typescript": "^3.2.0"
+    "@cspell/dict-typescript": "^3.2.0",
+    "prettier": "^3.10.3"
   }
 }

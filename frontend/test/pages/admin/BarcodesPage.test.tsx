@@ -18,7 +18,11 @@ beforeEach(() => {
   camera.reset()
 })
 
-function openPage(barcodes: Barcode[], handlers: Parameters<typeof mockApi>[0] = {}, path = '/admin/skus/s1/barcodes') {
+function openPage(
+  barcodes: Barcode[],
+  handlers: Parameters<typeof mockApi>[0] = {},
+  path = '/admin/skus/s1/barcodes',
+) {
   mockApi({
     'GET /skus/s1': () => json(sku({ product: product() })),
     'GET /barcodes/sku/s1': () => json(barcodes),

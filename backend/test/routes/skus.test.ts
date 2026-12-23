@@ -75,7 +75,12 @@ describe('POST /skus/product/:productId', () => {
     const response = await post(product.id, payload)
 
     expect(response.statusCode).toBe(201)
-    expect(response.json()).toMatchObject({ ...payload, price: '29.9', productId: product.id, barcodes: [] })
+    expect(response.json()).toMatchObject({
+      ...payload,
+      price: '29.9',
+      productId: product.id,
+      barcodes: [],
+    })
     const saved = await prisma.sku.findUniqueOrThrow({ where: { id: response.json().id } })
     expect(saved.price.toFixed(2)).toBe('29.90')
   })

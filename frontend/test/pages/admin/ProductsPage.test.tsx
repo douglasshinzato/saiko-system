@@ -19,7 +19,8 @@ function openPage(products: Product[], handlers: Parameters<typeof mockApi>[0] =
   renderPage('/admin/products', { '/admin/products': <ProductsPage /> })
 }
 
-const search = (text: string) => userEvent.type(screen.getByPlaceholderText('Buscar produto...'), text)
+const search = (text: string) =>
+  userEvent.type(screen.getByPlaceholderText('Buscar produto...'), text)
 
 describe('lista e busca', () => {
   it('avisa quando não há produtos', async () => {
@@ -63,7 +64,11 @@ describe('cadastro e edição', () => {
     await clickButton('Salvar')
 
     await screen.findByText('Vara Laguna')
-    expect(create).toHaveBeenCalledExactlyOnceWith({ brand: 'Daiwa', name: 'Vara Laguna', category: 'Vara' })
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      brand: 'Daiwa',
+      name: 'Vara Laguna',
+      category: 'Vara',
+    })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -93,17 +98,27 @@ describe('cadastro e edição', () => {
     await clickButton('Salvar')
 
     await screen.findByText('Chinu Kai')
-    expect(update).toHaveBeenCalledExactlyOnceWith({ brand: 'Shimano', name: 'Chinu Kai', category: 'Anzol' })
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      brand: 'Shimano',
+      name: 'Chinu Kai',
+      category: 'Anzol',
+    })
   })
 
   it('se a API recusar, mostra o motivo e mantém o formulário aberto', async () => {
-    openPage([chinu], { 'PUT /products/p1': () => json({ message: 'Produto não encontrado.' }, 404) })
+    openPage([chinu], {
+      'PUT /products/p1': () => json({ message: 'Produto não encontrado.' }, 404),
+    })
     await clickButton('Editar Chinu Sure')
     await fill('Nome', 'Chinu Kai')
     await clickButton('Salvar')
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith('Produto não encontrado.'))
-    expect(within(screen.getByRole('dialog')).getByLabelText<HTMLInputElement>('Nome').value).toBe('Chinu Kai')
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledExactlyOnceWith('Produto não encontrado.'),
+    )
+    expect(within(screen.getByRole('dialog')).getByLabelText<HTMLInputElement>('Nome').value).toBe(
+      'Chinu Kai',
+    )
   })
 })
 
@@ -117,7 +132,9 @@ describe('exclusão', () => {
       },
     })
     await clickButton('Excluir Chinu Sure')
-    expect(screen.getByRole('alertdialog').textContent).toContain('todos os seus SKUs e códigos de barras')
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      'todos os seus SKUs e códigos de barras',
+    )
     await clickButton('Excluir')
 
     await waitFor(() => expect(screen.queryByText('Chinu Sure')).toBeNull())

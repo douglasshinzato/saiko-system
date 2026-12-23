@@ -143,7 +143,10 @@ export default function ScannerPage() {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {result.sku.product.category && (
-                    <Badge variant="secondary" className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider">
+                    <Badge
+                      variant="secondary"
+                      className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider"
+                    >
                       {result.sku.product.category}
                     </Badge>
                   )}
@@ -157,7 +160,9 @@ export default function ScannerPage() {
                   {formatSkuName(result.sku.product.name, result.sku.description)}
                 </CardTitle>
                 {result.sku.sku && (
-                  <p className="text-xs text-muted-foreground font-medium mt-1">SKU: {result.sku.sku}</p>
+                  <p className="text-xs text-muted-foreground font-medium mt-1">
+                    SKU: {result.sku.sku}
+                  </p>
                 )}
               </div>
 
@@ -176,7 +181,9 @@ export default function ScannerPage() {
       {!scannedCode && (
         <div className="flex flex-col items-center gap-2 py-8 text-center text-muted-foreground">
           <Package className="h-10 w-10 opacity-30" />
-          <p className="text-sm">Clique em "Escanear" ou use o campo acima para consultar um produto.</p>
+          <p className="text-sm">
+            Clique em "Escanear" ou use o campo acima para consultar um produto.
+          </p>
         </div>
       )}
     </div>

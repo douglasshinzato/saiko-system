@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
     "start": "node dist/server.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
@@ -28,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.0",
+    "oxlint": "^1.99.0",
     "prisma": "^7.8.0",
     "tsup": "^8.5.1",
     "tsx": "^4.22.4",

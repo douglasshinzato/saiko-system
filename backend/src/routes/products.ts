@@ -43,7 +43,10 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.put(
     '/:id',
-    { schema: { params: productParamsSchema, body: updateProductSchema }, onRequest: [requireAdmin] },
+    {
+      schema: { params: productParamsSchema, body: updateProductSchema },
+      onRequest: [requireAdmin],
+    },
     async (request, reply) => {
       const { id } = request.params
 

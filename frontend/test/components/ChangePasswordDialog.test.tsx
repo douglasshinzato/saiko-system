@@ -35,7 +35,10 @@ describe('ChangePasswordDialog', () => {
     const change = await openDialog(() => json({ token: newToken }))
     await submit('antiga1', 'nova123', 'nova123')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(change).toHaveBeenCalledExactlyOnceWith({ currentPassword: 'antiga1', newPassword: 'nova123' })
+    expect(change).toHaveBeenCalledExactlyOnceWith({
+      currentPassword: 'antiga1',
+      newPassword: 'nova123',
+    })
     expect(localStorage.getItem('saiko-token')).toBe(newToken)
   })
 
@@ -53,7 +56,9 @@ describe('ChangePasswordDialog', () => {
   it('senha atual errada mostra o motivo e mantém a sessão', async () => {
     await openDialog(() => json({ message: 'Senha atual incorreta.' }, 400))
     await submit('errada', 'nova123', 'nova123')
-    await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith('Senha atual incorreta.'))
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledExactlyOnceWith('Senha atual incorreta.'),
+    )
     screen.getByRole('dialog')
     expect(localStorage.getItem('saiko-token')).toBe(tokenFor(employee))
   })

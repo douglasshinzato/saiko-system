@@ -16,7 +16,8 @@ beforeEach(async () => {
 })
 afterAll(() => app.close())
 
-const list = (skuId: string) => app.inject({ method: 'GET', url: `/barcodes/sku/${skuId}`, headers })
+const list = (skuId: string) =>
+  app.inject({ method: 'GET', url: `/barcodes/sku/${skuId}`, headers })
 const post = (skuId: string, payload: object) =>
   app.inject({ method: 'POST', url: `/barcodes/sku/${skuId}`, headers, payload })
 const remove = (id: string) => app.inject({ method: 'DELETE', url: `/barcodes/${id}`, headers })
@@ -26,8 +27,12 @@ describe('GET /barcodes/sku/:skuId', () => {
     const product = await createProduct()
     const sku = await createSku(product.id, { sku: 'A' })
     await createSku(product.id, { sku: 'B', barcodes: ['3'] })
-    await prisma.barcode.create({ data: { skuId: sku.id, barcode: '1', createdAt: new Date('2026-01-01') } })
-    await prisma.barcode.create({ data: { skuId: sku.id, barcode: '2', createdAt: new Date('2026-01-02') } })
+    await prisma.barcode.create({
+      data: { skuId: sku.id, barcode: '1', createdAt: new Date('2026-01-01') },
+    })
+    await prisma.barcode.create({
+      data: { skuId: sku.id, barcode: '2', createdAt: new Date('2026-01-02') },
+    })
 
     const response = await list(sku.id)
 
@@ -49,7 +54,9 @@ describe('POST /barcodes/sku/:skuId', () => {
 
   it('preserva os zeros à esquerda', async () => {
     const sku = await createSku((await createProduct()).id)
-    expect((await post(sku.id, { barcode: '0012345' })).json()).toMatchObject({ barcode: '0012345' })
+    expect((await post(sku.id, { barcode: '0012345' })).json()).toMatchObject({
+      barcode: '0012345',
+    })
   })
 
   it('ignora espaços antes e depois do código', async () => {
@@ -65,7 +72,9 @@ describe('POST /barcodes/sku/:skuId', () => {
 
     expect(response.statusCode).toBe(409)
     expect(response.json().message).toContain('"789" já está cadastrado')
-    expect(await prisma.barcode.findMany({ select: { skuId: true } })).toEqual([{ skuId: owner.id }])
+    expect(await prisma.barcode.findMany({ select: { skuId: true } })).toEqual([
+      { skuId: owner.id },
+    ])
   })
 
   it('responde 404 quando o SKU não existe', async () => {

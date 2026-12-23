@@ -32,6 +32,7 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **Imports ESM:** utilizar extensão `.js` nos imports relativos em arquivos TypeScript (`"type": "module"`).
 - **HTTP e Validação:** Fastify 5 + Zod 4 + `fastify-type-provider-zod`.
 - **Banco de dados:** Prisma 7 com `@prisma/adapter-pg` (compatível com PostgreSQL local e Neon em produção).
+- **Lint e tipos:** `oxlint` (`npm run lint`) e `tsc` (`npm run typecheck`).
 - **Autenticação:** JWT (`@fastify/jwt`) com `role` no payload e senhas com hash via `bcryptjs`.
 - **Testes:** Vitest, em `backend/test/`. As rotas são testadas com `app.inject` sobre a API montada por `buildApp` (`src/app.ts`) e um PostgreSQL real, no banco `saiko_test`, esvaziado a cada teste.
 
@@ -44,14 +45,20 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **Testes:** Vitest com `jsdom` e Testing Library, em `frontend/test/`, configurado em `vitest.config.ts` (sem PWA nem HTTPS). A API é simulada; os testes não precisam do backend.
 
 ### Integração contínua
-- GitHub Actions, em `.github/workflows/tests.yml`: roda build, checagem de tipos, lint e testes a cada pull request e a cada push na `main`, sem segredos nem acesso ao Neon.
+- GitHub Actions, em `.github/workflows/tests.yml`: roda verificação de formatação, build, checagem de tipos, lint e testes a cada pull request e a cada push na `main`, sem segredos nem acesso ao Neon.
 
 ---
 
 ## 4. Convenções de Código
 
+### Formatação
+- Prettier, configurado na raiz (`.prettierrc.json`): sem ponto e vírgula, aspas simples, até 100 colunas. Rodar `npm run format` na raiz antes do commit; o CI recusa código fora do padrão.
+- Não formatar `frontend/src/components/ui` (gerado pela CLI do shadcn) nem as migrations.
+
 ### Dependências
 - Priorizar versões estáveis e compatíveis entre pacotes.
+- A versão do Node.js fica em `.nvmrc` e, para o Netlify, em `netlify.toml`; alterar as duas juntas.
+- O Dependabot (`.github/dependabot.yml`) abre PRs mensais de atualização.
 - Respeitar o requisito mínimo do Node.js (`22.21+` / `24.10+`) e a compatibilidade entre Vite e `vite-plugin-pwa`.
 
 ### Interface e Tema (`shadcn/ui`)
@@ -79,6 +86,9 @@ Tipos aceitos: `feat`, `fix`, `refactor`, `chore`, `docs`, `style`, `test`, `ci`
 ## 5. Comandos Úteis
 
 ```bash
+# Formatação (na raiz)
+npm run format
+
 # Banco local
 docker compose up -d
 
@@ -86,6 +96,8 @@ docker compose up -d
 npm run dev
 npm run build
 npm test
+npm run typecheck
+npm run lint
 npm run db:migrate:dev
 npm run db:seed
 

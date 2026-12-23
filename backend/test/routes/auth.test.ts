@@ -61,7 +61,10 @@ describe('GET /auth/me', () => {
   it('devolve os dados atuais do banco, não os do token', async () => {
     const user = await createUser({ username: 'joao', name: 'João' })
     const headers = authHeaders(app, user)
-    await prisma.user.update({ where: { id: user.id }, data: { name: 'João Silva', role: 'ADMIN' } })
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { name: 'João Silva', role: 'ADMIN' },
+    })
 
     const response = await me(headers)
 

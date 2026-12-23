@@ -1,14 +1,7 @@
 {
   "version": "0.2",
   "language": "en,pt",
-  "dictionaries": [
-    "node",
-    "typescript",
-    "npm",
-    "html",
-    "css",
-    "project-words"
-  ],
+  "dictionaries": ["node", "typescript", "npm", "html", "css", "project-words"],
   "dictionaryDefinitions": [
     {
       "name": "project-words",
