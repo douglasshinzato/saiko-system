@@ -9,6 +9,7 @@ import { productRoutes } from './routes/products.js'
 import { skuRoutes } from './routes/skus.js'
 import { barcodeRoutes } from './routes/barcodes.js'
 import { lookupRoutes } from './routes/lookup.js'
+import { labelOrderRoutes } from './routes/labelOrders.js'
 import { healthRoutes } from './routes/health.js'
 
 // Monta a API sem abrir porta: o server.ts chama listen e os testes usam app.inject
@@ -39,6 +40,7 @@ export async function buildApp(options: FastifyServerOptions = {}) {
   await app.register(skuRoutes, { prefix: '/skus' })
   await app.register(barcodeRoutes, { prefix: '/barcodes' })
   await app.register(lookupRoutes, { prefix: '/lookup' })
+  await app.register(labelOrderRoutes, { prefix: '/label-orders' })
 
   return app
 }

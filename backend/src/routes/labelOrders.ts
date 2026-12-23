@@ -1,0 +1,153 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
+import type { Prisma } from '@prisma/client'
+import { prisma } from '../lib/prisma.js'
+import { retentionLimit, toOrderData } from '../lib/labelOrder.js'
+import { containsText } from '../lib/search.js'
+import { requireAuth } from '../hooks/requireAuth.js'
+import { requireAdmin } from '../hooks/requireAdmin.js'
+import {
+  completeLabelOrderSchema,
+  labelOrderParamsSchema,
+  labelOrderSchema,
+  listLabelOrdersQuerySchema,
+} from '../schemas/labelOrder.js'
+
+const PAGE_SIZE = 20
+
+const NOT_FOUND = { message: 'Pedido não encontrado.' }
+const NOT_PENDING = { message: 'Este pedido já foi concluído ou cancelado.' }
+
+type SessionUser = { id: string; role: string }
+
+// O colaborador só alcança os próprios pedidos
+const visibleTo = (user: SessionUser): Prisma.LabelOrderWhereInput =>
+  user.role === 'ADMIN' ? {} : { userId: user.id }
+
+// Altera o pedido só se ele ainda estiver pendente no momento da gravação, para que duas
+// pessoas não concluam e cancelem o mesmo pedido. Devolve null se ele não estiver mais.
+async function updatePending(id: string, data: Prisma.LabelOrderUncheckedUpdateManyInput) {
+  const [order] = await prisma.labelOrder.updateManyAndReturn({
+    where: { id, status: 'PENDING' },
+    data,
+  })
+  return order ?? null
+}
+
+export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
+  // GET — o ADMIN vê todos os pedidos; o COLABORADOR, só os próprios
+  app.get(
+    '/',
+    { schema: { querystring: listLabelOrdersQuerySchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const { page, search, status } = request.query
+      const text = containsText(search)
+
+      const where: Prisma.LabelOrderWhereInput = {
+        ...visibleTo(request.user),
+        status,
+        AND: [
+          { OR: [{ closedAt: null }, { closedAt: { gte: retentionLimit() } }] },
+          { OR: [{ productName: text }, { details: text }, { requestedBy: text }] },
+        ],
+      }
+
+      const [orders, total] = await prisma.$transaction([
+        prisma.labelOrder.findMany({
+          where,
+          // O id desempata pedidos criados no mesmo instante, para não repetir nem pular nenhum
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip: (page - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+        }),
+        prisma.labelOrder.count({ where }),
+      ])
+
+      return reply.send({ orders, total, totalPages: Math.ceil(total / PAGE_SIZE) })
+    },
+  )
+
+  // POST — criar pedido. Refazer um pedido antigo é criar outro com os mesmos dados.
+  app.post(
+    '/',
+    { schema: { body: labelOrderSchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const [order] = await prisma.$transaction([
+        prisma.labelOrder.create({
+          data: {
+            ...toOrderData(request.body),
+            userId: request.user.id,
+            requestedBy: request.user.name,
+          },
+        }),
+        // Aproveita cada novo pedido para apagar os que passaram do prazo
+        prisma.labelOrder.deleteMany({ where: { closedAt: { lt: retentionLimit() } } }),
+      ])
+      return reply.status(201).send(order)
+    },
+  )
+
+  // PUT — editar um pedido pendente (somente quem o fez, mesmo sendo ADMIN)
+  app.put(
+    '/:id',
+    {
+      schema: { params: labelOrderParamsSchema, body: labelOrderSchema },
+      onRequest: [requireAuth],
+    },
+    async (request, reply) => {
+      const { id } = request.params
+
+      const current = await prisma.labelOrder.findFirst({
+        where: { id, ...visibleTo(request.user) },
+      })
+      if (!current) return reply.status(404).send(NOT_FOUND)
+      if (current.userId !== request.user.id) {
+        return reply.status(403).send({ message: 'Só quem fez o pedido pode editá-lo.' })
+      }
+
+      const order = await updatePending(id, toOrderData(request.body))
+      if (!order) return reply.status(409).send(NOT_PENDING)
+      return reply.send(order)
+    },
+  )
+
+  // POST — cancelar um pedido pendente (quem o fez ou um ADMIN)
+  app.post(
+    '/:id/cancel',
+    { schema: { params: labelOrderParamsSchema }, onRequest: [requireAuth] },
+    async (request, reply) => {
+      const { id } = request.params
+
+      const current = await prisma.labelOrder.findFirst({
+        where: { id, ...visibleTo(request.user) },
+      })
+      if (!current) return reply.status(404).send(NOT_FOUND)
+
+      const order = await updatePending(id, { status: 'CANCELLED', closedAt: new Date() })
+      if (!order) return reply.status(409).send(NOT_PENDING)
+      return reply.send(order)
+    },
+  )
+
+  // POST — concluir um pedido pendente (somente ADMIN)
+  app.post(
+    '/:id/complete',
+    {
+      schema: { params: labelOrderParamsSchema, body: completeLabelOrderSchema },
+      onRequest: [requireAdmin],
+    },
+    async (request, reply) => {
+      const { id } = request.params
+
+      const current = await prisma.labelOrder.findUnique({ where: { id } })
+      if (!current) return reply.status(404).send(NOT_FOUND)
+
+      const order = await updatePending(id, {
+        status: 'COMPLETED',
+        closedAt: new Date(),
+        notes: request.body.notes,
+      })
+      if (!order) return reply.status(409).send(NOT_PENDING)
+      return reply.send(order)
+    },
+  )
+}

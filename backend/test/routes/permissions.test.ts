@@ -23,6 +23,10 @@ const authenticatedRoutes = [
   ['GET', `/skus/${ID}`],
   ['GET', `/barcodes/sku/${ID}`],
   ['GET', '/lookup/789'],
+  ['GET', '/label-orders'],
+  ['POST', '/label-orders'],
+  ['PUT', `/label-orders/${ID}`],
+  ['POST', `/label-orders/${ID}/cancel`],
 ] as const
 
 // Rotas exclusivas de ADMIN
@@ -42,6 +46,7 @@ const adminRoutes = [
   ['DELETE', `/skus/${ID}`],
   ['POST', `/barcodes/sku/${ID}`],
   ['DELETE', `/barcodes/${ID}`],
+  ['POST', `/label-orders/${ID}/complete`],
 ] as const
 
 describe('sem login', () => {
