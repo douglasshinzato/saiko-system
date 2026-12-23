@@ -150,3 +150,13 @@ Registro dos principais problemas técnicos encontrados durante o desenvolviment
 - **Sintoma:** tocar em "Escanear" e trocar de tela antes de a câmera abrir mostrava `Unexpected Application Error`, e a câmera continuava ligada.
 - **Causa:** `Html5Qrcode.stop()` lança o erro de forma síncrona quando a câmera ainda não iniciou, então o `.catch()` da limpeza em `useBarcodeScan.ts` não o capturava. A câmera terminava de abrir depois, sem ninguém para desligá-la.
 - **Solução:** a parada foi movida para uma função `async` com `try/catch`, e `startScan` desliga a câmera se a pessoa saiu ou cancelou enquanto ela abria. O hook também ignora leituras feitas durante o desligamento e um segundo toque no botão.
+
+### 24. SKU repetido aceito quando o código tinha um espaço
+- **Sintoma:** era possível cadastrar `CS-7` e `CS-7 ` (com espaço no fim) no mesmo produto, e campos preenchidos só com espaços eram aceitos em produtos e SKUs.
+- **Causa:** os schemas de produto e SKU validavam o tamanho do texto sem remover os espaços em volta.
+- **Solução:** adicionado `.trim()` aos campos de texto nos schemas do backend e nos formulários. Registros já salvos não são alterados.
+
+### 25. Tela de SKUs aberta depois de o produto ser excluído
+- **Sintoma:** ao excluir o último SKU, a tela continuava aberta com "Nenhum SKU cadastrado ainda.", e cadastrar outro SKU ali falhava com "Produto não encontrado.".
+- **Causa:** a API exclui o produto junto com o último SKU, mas a tela só atualizava a lista.
+- **Solução:** `SkusPage.tsx` volta para a lista de produtos quando o SKU excluído era o último.

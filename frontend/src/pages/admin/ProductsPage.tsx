@@ -28,9 +28,9 @@ import {
 } from '@/components/ui/alert-dialog'
 
 const productSchema = z.object({
-  brand: z.string().min(1, 'Obrigatório'),
-  name: z.string().min(1, 'Obrigatório'),
-  category: z.string().min(1, 'Obrigatório'),
+  brand: z.string().trim().min(1, 'Obrigatório'),
+  name: z.string().trim().min(1, 'Obrigatório'),
+  category: z.string().trim().min(1, 'Obrigatório'),
 })
 
 type ProductFormData = z.infer<typeof productSchema>
@@ -81,7 +81,7 @@ export default function ProductsPage() {
   })
 
   const filteredProducts = products?.filter((p) => {
-    const term = searchQuery.toLowerCase()
+    const term = searchQuery.trim().toLowerCase()
     return (
       p.name.toLowerCase().includes(term) ||
       p.brand.toLowerCase().includes(term) ||
@@ -169,13 +169,13 @@ export default function ProductsPage() {
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     <Link to={`/admin/products/${product.id}/skus`}>
-                      <Button id={`btn-skus-${product.id}`} variant="ghost" size="icon" title="SKUs">
+                      <Button id={`btn-skus-${product.id}`} variant="ghost" size="icon" title="SKUs" aria-label={`SKUs de ${product.name}`}>
                         <Tag className="h-4 w-4" />
                       </Button>
                     </Link>
                     <Dialog open={editProduct?.id === product.id} onOpenChange={(o) => !o && setEditProduct(null)}>
                       <DialogTrigger asChild>
-                        <Button id={`btn-edit-${product.id}`} variant="ghost" size="icon" onClick={() => setEditProduct(product)}>
+                        <Button id={`btn-edit-${product.id}`} variant="ghost" size="icon" aria-label={`Editar ${product.name}`} onClick={() => setEditProduct(product)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
@@ -190,7 +190,7 @@ export default function ProductsPage() {
                     </Dialog>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button id={`btn-delete-${product.id}`} variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                        <Button id={`btn-delete-${product.id}`} variant="ghost" size="icon" aria-label={`Excluir ${product.name}`} className="text-destructive hover:text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>
@@ -220,6 +220,13 @@ export default function ProductsPage() {
               <TableRow>
                 <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
                   Nenhum produto cadastrado ainda.
+                </TableCell>
+              </TableRow>
+            )}
+            {!!products?.length && filteredProducts?.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
+                  Nenhum produto encontrado.
                 </TableCell>
               </TableRow>
             )}

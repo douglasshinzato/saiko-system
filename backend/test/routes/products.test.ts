@@ -126,3 +126,19 @@ describe('DELETE /products/:id', () => {
     expect(response.json()).toEqual(NOT_FOUND)
   })
 })
+
+describe('espaços em volta dos campos', () => {
+  it('são removidos ao criar e ao editar', async () => {
+    const created = await post({ brand: ' Shimano ', name: ' Chinu Sure ', category: ' Anzol ' })
+    expect(created.json()).toMatchObject(payload)
+
+    const updated = await put(created.json().id, { name: ' Chinu Kai ' })
+    expect(updated.json()).toMatchObject({ ...payload, name: 'Chinu Kai' })
+  })
+
+  it('campo só com espaços recebe 400', async () => {
+    const response = await post({ ...payload, name: '   ' })
+    expect(response.statusCode).toBe(400)
+    expect(await prisma.product.count()).toBe(0)
+  })
+})

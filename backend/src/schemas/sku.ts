@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 export const createSkuSchema = z.object({
-  sku: z.string().min(1, 'Código SKU obrigatório'),
-  description: z.string().min(1, 'Descrição obrigatória'),
+  sku: z.string().trim().min(1, 'Código SKU obrigatório'),
+  description: z.string().trim().min(1, 'Descrição obrigatória'),
   price: z.number().positive('Preço deve ser positivo'),
 })
 

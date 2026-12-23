@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -21,9 +21,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import { Skeleton } from '@/components/ui/skeleton'
 
 const skuSchema = z.object({
-  sku: z.string().min(1, 'Obrigatório'),
-  description: z.string().min(1, 'Obrigatório'),
-  price: z.string().regex(/^\d+([.,]\d{1,2})?$/, 'Preço inválido (ex: 29,90)'),
+  sku: z.string().trim().min(1, 'Obrigatório'),
+  description: z.string().trim().min(1, 'Obrigatório'),
+  price: z
+    .string()
+    .trim()
+    .regex(/^\d+([.,]\d{1,2})?$/, 'Preço inválido (ex: 29,90)')
+    .refine((price) => /[1-9]/.test(price), 'Preço inválido: deve ser maior que zero'),
 })
 
 type SkuFormData = z.infer<typeof skuSchema>
@@ -61,6 +65,7 @@ function normalizePrice(raw: string) {
 
 export default function SkusPage() {
   const { productId } = useParams<{ productId: string }>()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [editSku, setEditSku] = useState<Sku | null>(null)
@@ -110,7 +115,16 @@ export default function SkusPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/skus/${id}`),
-    onSuccess: () => { invalidate(); toast.success('SKU excluído.') },
+    onSuccess: () => {
+      toast.success('SKU excluído.')
+      // A API exclui o produto junto com o último SKU, então esta tela deixa de existir
+      if (skus?.length === 1) {
+        queryClient.invalidateQueries({ queryKey: ['products'] })
+        navigate('/admin/products', { replace: true })
+      } else {
+        invalidate()
+      }
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -221,7 +235,7 @@ export default function SkusPage() {
                 </Link>
                 <Dialog open={editSku?.id === sku.id} onOpenChange={(o) => !o && setEditSku(null)}>
                   <DialogTrigger asChild>
-                    <Button id={`btn-edit-sku-${sku.id}`} variant="ghost" size="icon" onClick={() => setEditSku(sku)}>
+                    <Button id={`btn-edit-sku-${sku.id}`} variant="ghost" size="icon" aria-label={`Editar ${sku.sku}`} onClick={() => setEditSku(sku)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                   </DialogTrigger>
@@ -236,7 +250,7 @@ export default function SkusPage() {
                 </Dialog>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button id={`btn-delete-sku-${sku.id}`} variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10">
+                    <Button id={`btn-delete-sku-${sku.id}`} variant="ghost" size="icon" aria-label={`Excluir ${sku.sku}`} className="text-destructive hover:bg-destructive/10">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </AlertDialogTrigger>
