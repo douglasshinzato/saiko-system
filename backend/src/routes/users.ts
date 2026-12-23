@@ -4,6 +4,14 @@ import { prisma } from '../lib/prisma.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import { createUserSchema, updateUserSchema, userParamsSchema } from '../schemas/user.js'
 
+// Conta inicial: o administrador mais antigo. Como ninguém pode rebaixá-la nem excluí-la, ela não muda.
+const findInitialAdmin = () =>
+  prisma.user.findFirst({
+    where: { role: 'ADMIN' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true },
+  })
+
 export const userRoutes: FastifyPluginAsyncZod = async (app) => {
   // Todas as rotas de usuário exigem ADMIN
   app.addHook('onRequest', requireAdmin)
@@ -13,7 +21,8 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
       select: { id: true, name: true, username: true, role: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     })
-    return reply.send(users)
+    const initialAdmin = await findInitialAdmin()
+    return reply.send(users.map((user) => ({ ...user, isInitial: user.id === initialAdmin?.id })))
   })
 
   app.post('/', { schema: { body: createUserSchema } }, async (request, reply) => {
@@ -55,6 +64,12 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
         }
       }
 
+      if (role && role !== currentUser.role && id === (await findInitialAdmin())?.id) {
+        return reply
+          .status(409)
+          .send({ message: 'O papel da conta inicial de administrador não pode ser alterado.' })
+      }
+
       if (username && username !== currentUser.username) {
         const existing = await prisma.user.findUnique({ where: { username } })
         if (existing) {
@@ -83,6 +98,12 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
 
     const user = await prisma.user.findUnique({ where: { id } })
     if (!user) return reply.status(404).send({ message: 'Usuário não encontrado.' })
+
+    if (id === (await findInitialAdmin())?.id) {
+      return reply
+        .status(409)
+        .send({ message: 'A conta inicial de administrador não pode ser excluída.' })
+    }
 
     await prisma.user.delete({ where: { id } })
     return reply.status(204).send()

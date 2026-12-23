@@ -40,9 +40,19 @@ describe('GET /users', () => {
     const response = await list()
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toMatchObject([{ username: 'admin' }, { username: 'joao' }])
+    expect(response.json()).toMatchObject([
+      { username: 'admin', isInitial: true },
+      { username: 'joao', isInitial: false },
+    ])
     for (const user of response.json()) {
-      expect(Object.keys(user).sort()).toEqual(['createdAt', 'id', 'name', 'role', 'username'])
+      expect(Object.keys(user).sort()).toEqual([
+        'createdAt',
+        'id',
+        'isInitial',
+        'name',
+        'role',
+        'username',
+      ])
     }
   })
 })
@@ -185,5 +195,50 @@ describe('DELETE /users/:id', () => {
     const response = await remove(UNKNOWN_ID)
     expect(response.statusCode).toBe(404)
     expect(response.json()).toEqual(NOT_FOUND)
+  })
+})
+
+describe('conta inicial, vista por outro administrador', () => {
+  beforeEach(async () => {
+    headers = authHeaders(app, await createUser({ username: 'maria', role: 'ADMIN' }))
+  })
+
+  it('não pode ser rebaixada', async () => {
+    const response = await put(admin.id, { name: 'Outro', role: 'COLABORADOR' })
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toEqual({
+      message: 'O papel da conta inicial de administrador não pode ser alterado.',
+    })
+    expect(await find(admin.id)).toEqual(admin)
+  })
+
+  it('não pode ser excluída', async () => {
+    const response = await remove(admin.id)
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toEqual({
+      message: 'A conta inicial de administrador não pode ser excluída.',
+    })
+    expect(await find(admin.id)).toEqual(admin)
+  })
+
+  it('pode ter o nome editado e a senha redefinida', async () => {
+    expect((await put(admin.id, { name: 'Chefe', role: 'ADMIN' })).statusCode).toBe(200)
+    expect((await put(admin.id, { password: 'nova-senha' })).statusCode).toBe(200)
+    expect(await login('admin', 'nova-senha')).toBe(200)
+  })
+
+  it('os outros administradores continuam podendo ser rebaixados e excluídos', async () => {
+    const ana = await createUser({ username: 'ana', role: 'ADMIN' })
+    expect((await put(ana.id, { role: 'COLABORADOR' })).statusCode).toBe(200)
+    expect((await remove(ana.id)).statusCode).toBe(204)
+  })
+
+  it('um colaborador mais antigo não conta como conta inicial', async () => {
+    await prisma.user.update({ where: { id: admin.id }, data: { role: 'COLABORADOR' } })
+    const users = (await list()).json()
+    expect(users).toMatchObject([
+      { username: 'admin', isInitial: false },
+      { username: 'maria', isInitial: true },
+    ])
   })
 })

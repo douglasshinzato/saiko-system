@@ -139,7 +139,11 @@ function UserForm({
           control={control}
           name="role"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange} disabled={isSelf}>
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={isSelf || user?.isInitial}
+            >
               <SelectTrigger id="user-role" ref={field.ref} onBlur={field.onBlur}>
                 <SelectValue />
               </SelectTrigger>
@@ -150,9 +154,11 @@ function UserForm({
             </Select>
           )}
         />
-        {isSelf && (
+        {(isSelf || user?.isInitial) && (
           <p className="text-sm text-muted-foreground">
-            Você não pode alterar o seu próprio papel.
+            {user?.isInitial
+              ? 'A conta inicial é sempre administradora.'
+              : 'Você não pode alterar o seu próprio papel.'}
           </p>
         )}
       </div>
@@ -305,7 +311,10 @@ export default function UsersPage() {
                       {user.name}
                       {isSelf && <span className="font-normal text-muted-foreground"> (você)</span>}
                     </div>
-                    <div className="text-sm text-muted-foreground">{user.username}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {user.username}
+                      {user.isInitial && ' · conta inicial'}
+                    </div>
                     <div className="mt-1 text-xs text-muted-foreground sm:hidden">
                       {roleLabels[user.role]}
                     </div>
@@ -342,38 +351,40 @@ export default function UsersPage() {
                           >
                             <KeyRound className="h-4 w-4" />
                           </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                id={`btn-delete-user-${user.id}`}
-                                variant="ghost"
-                                size="icon"
-                                title="Excluir"
-                                aria-label={`Excluir ${user.name}`}
-                                className="text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  <strong>{user.name}</strong> perderá o acesso imediatamente. Esta
-                                  ação não pode ser desfeita.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  className="bg-destructive hover:bg-destructive/90"
-                                  onClick={() => deleteMutation.mutate(user.id)}
+                          {!user.isInitial && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  id={`btn-delete-user-${user.id}`}
+                                  variant="ghost"
+                                  size="icon"
+                                  title="Excluir"
+                                  aria-label={`Excluir ${user.name}`}
+                                  className="text-destructive hover:text-destructive"
                                 >
-                                  Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    <strong>{user.name}</strong> perderá o acesso imediatamente.
+                                    Esta ação não pode ser desfeita.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    className="bg-destructive hover:bg-destructive/90"
+                                    onClick={() => deleteMutation.mutate(user.id)}
+                                  >
+                                    Excluir
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
                         </>
                       )}
                     </div>

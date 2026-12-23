@@ -54,6 +54,7 @@ export interface User {
   name: string
   username: string
   role: 'ADMIN' | 'COLABORADOR'
+  isInitial?: boolean // só em GET /users: conta que não pode ser rebaixada nem excluída
   createdAt: string
 }
 
