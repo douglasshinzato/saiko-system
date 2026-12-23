@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { prisma } from '../lib/prisma.js'
+import { findDuplicateProduct, isSameProduct } from '../lib/product.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import {
@@ -10,6 +11,9 @@ import {
 } from '../schemas/product.js'
 
 const PAGE_SIZE = 20
+
+const duplicateMessage = (product: { brand: string; name: string; category: string }) =>
+  `Já existe um produto com esta marca e este nome: ${product.brand} ${product.name} (${product.category}).`
 
 export const productRoutes: FastifyPluginAsyncZod = async (app) => {
   // GET — acessível a todos os usuários autenticados
@@ -66,6 +70,9 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
     '/',
     { schema: { body: createProductSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
+      const duplicate = await findDuplicateProduct(request.body)
+      if (duplicate) return reply.status(409).send({ message: duplicateMessage(duplicate) })
+
       const product = await prisma.product.create({ data: request.body })
       return reply.status(201).send(product)
     },
@@ -82,6 +89,14 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
 
       const currentProduct = await prisma.product.findUnique({ where: { id } })
       if (!currentProduct) return reply.status(404).send({ message: 'Produto não encontrado.' })
+
+      // Só confere quando a marca ou o nome mudam, para ainda poder editar a categoria
+      // de produtos que já estavam duplicados
+      const { brand = currentProduct.brand, name = currentProduct.name } = request.body
+      if (!isSameProduct({ brand, name }, currentProduct)) {
+        const duplicate = await findDuplicateProduct({ brand, name }, id)
+        if (duplicate) return reply.status(409).send({ message: duplicateMessage(duplicate) })
+      }
 
       const product = await prisma.product.update({
         where: { id },

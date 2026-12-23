@@ -205,3 +205,48 @@ describe('espaços em volta dos campos', () => {
     expect(await prisma.product.count()).toBe(0)
   })
 })
+
+describe('produtos duplicados', () => {
+  const message = 'Já existe um produto com esta marca e este nome: Marine Náilon Forte (Linha).'
+  beforeEach(() => createProduct({ brand: 'Marine', name: 'Náilon Forte', category: 'Linha' }))
+
+  it.each([
+    ['iguais', 'Marine', 'Náilon Forte'],
+    ['com outra caixa', 'MARINE', 'náilon forte'],
+    ['sem acento', 'Marine', 'Nailon Forte'],
+    ['com espaços extras', ' Marine ', 'Náilon   Forte'],
+  ])('não cria com marca e nome %s, mesmo em outra categoria', async (_case, brand, name) => {
+    const response = await post({ brand, name, category: 'Outra' })
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toEqual({ message })
+    expect(await prisma.product.count()).toBe(1)
+  })
+
+  it.each([
+    ['mesmo nome em outra marca', 'Shimano', 'Náilon Forte'],
+    ['outro nome na mesma marca', 'Marine', 'Náilon'],
+  ])('cria %s', async (_case, brand, name) => {
+    expect((await post({ brand, name, category: 'Linha' })).statusCode).toBe(201)
+  })
+
+  it('não deixa editar para a marca e o nome de outro produto', async () => {
+    const other = await createProduct({ brand: 'Marine', name: 'Chinu Sure' })
+    const response = await put(other.id, { name: 'nailon forte' })
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toEqual({ message })
+    expect(await prisma.product.findUnique({ where: { id: other.id } })).toMatchObject({
+      name: 'Chinu Sure',
+    })
+  })
+
+  it('deixa corrigir a grafia do próprio produto', async () => {
+    const product = await createProduct({ brand: 'Marine', name: 'chinu sure' })
+    expect((await put(product.id, { name: 'Chinu Sure' })).statusCode).toBe(200)
+  })
+
+  it('deixa editar a categoria de um produto que já estava duplicado', async () => {
+    const copy = await createProduct({ brand: 'Marine', name: 'Náilon Forte' })
+    const response = await put(copy.id, { brand: 'Marine', name: 'Náilon Forte', category: 'Fio' })
+    expect(response.statusCode).toBe(200)
+  })
+})
