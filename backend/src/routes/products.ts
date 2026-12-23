@@ -32,7 +32,8 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
               { name: { contains, mode: 'insensitive' as const } },
               { brand: { contains, mode: 'insensitive' as const } },
               { category: { contains, mode: 'insensitive' as const } },
-              // Código completo: um trecho curto, como "7", apareceria em quase todos os códigos
+              { skus: { some: { sku: { contains, mode: 'insensitive' as const } } } },
+              // Código de barras completo: um trecho curto, como "7", apareceria em quase todos
               { skus: { some: { barcodes: { some: { barcode: search } } } } },
             ],
           }
