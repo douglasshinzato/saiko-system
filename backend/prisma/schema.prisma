@@ -53,12 +53,36 @@ model PriceChange {
 }
 
 model User {
-  id           String   @id @default(uuid())
+  id           String       @id @default(uuid())
   name         String
-  username     String   @unique
+  username     String       @unique
   passwordHash String
-  role         Role     @default(COLABORADOR)
-  createdAt    DateTime @default(now())
+  role         Role         @default(COLABORADOR)
+  createdAt    DateTime     @default(now())
+  labelOrders  LabelOrder[]
+}
+
+// Pedido de etiquetas de preço. Os concluídos e cancelados são apagados depois de 30 dias
+model LabelOrder {
+  id          String           @id @default(uuid())
+  productName String
+  details     String           @default("")
+  price       Decimal          @db.Decimal(10, 2)
+  newPrice    Decimal?         @db.Decimal(10, 2) // só em pedido com reajuste
+  quantity    Int
+  status      LabelOrderStatus @default(PENDING)
+  notes       String           @default("") // observações de quem concluiu
+  userId      String?
+  user        User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  requestedBy String // nome na data do pedido: continua legível se a conta for excluída
+  createdAt   DateTime         @default(now())
+  closedAt    DateTime? // conclusão ou cancelamento
+}
+
+enum LabelOrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
 }
 
 enum Role {

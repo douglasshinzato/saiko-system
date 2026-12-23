@@ -6,6 +6,7 @@ beforeEach(async () => {
   await prisma.barcode.deleteMany()
   await prisma.sku.deleteMany()
   await prisma.product.deleteMany()
+  await prisma.labelOrder.deleteMany()
   await prisma.user.deleteMany()
 })
 

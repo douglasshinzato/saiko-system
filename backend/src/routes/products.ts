@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { prisma } from '../lib/prisma.js'
 import { listCategories, resolveCategory } from '../lib/category.js'
 import { findDuplicateProduct, isSameProduct } from '../lib/product.js'
+import { containsText } from '../lib/search.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import {
@@ -24,15 +25,14 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const { page, search } = request.query
 
-      // O Prisma não escapa os curingas do LIKE: sem isto, "%" encontraria qualquer produto
-      const contains = search.replace(/[\\%_]/g, '\\$&')
+      const text = containsText(search)
       const where = search
         ? {
             OR: [
-              { name: { contains, mode: 'insensitive' as const } },
-              { brand: { contains, mode: 'insensitive' as const } },
-              { category: { contains, mode: 'insensitive' as const } },
-              { skus: { some: { sku: { contains, mode: 'insensitive' as const } } } },
+              { name: text },
+              { brand: text },
+              { category: text },
+              { skus: { some: { sku: text } } },
               // Código de barras completo: um trecho curto, como "7", apareceria em quase todos
               { skus: { some: { barcodes: { some: { barcode: search } } } } },
             ],
