@@ -43,6 +43,9 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - **Lint:** `oxlint`.
 - **Testes:** Vitest com `jsdom` e Testing Library, em `frontend/test/`, configurado em `vitest.config.ts` (sem PWA nem HTTPS). A API é simulada; os testes não precisam do backend.
 
+### Integração contínua
+- GitHub Actions, em `.github/workflows/tests.yml`: roda build, checagem de tipos, lint e testes a cada pull request e a cada push na `main`, sem segredos nem acesso ao Neon.
+
 ---
 
 ## 4. Convenções de Código
