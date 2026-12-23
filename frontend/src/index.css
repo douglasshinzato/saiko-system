@@ -119,3 +119,21 @@
 #html5-qr-reader img {
   display: none;
 }
+
+/* Área de leitura: troca o sombreado e as marcas brancas do html5-qrcode por uma moldura */
+#qr-shaded-region {
+  border-color: transparent !important;
+}
+
+#qr-shaded-region > div {
+  display: none;
+}
+
+#qr-shaded-region::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 50%);
+}

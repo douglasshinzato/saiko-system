@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
 import { formatPrice, formatSkuName } from '@/types/api'
 import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
+import { EditProductDialog } from '@/components/products/EditProductDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -212,6 +213,18 @@ export default function SkusPage() {
                 <p className="text-sm text-muted-foreground font-medium mt-0.5">
                   SKUs e grupos de preço
                 </p>
+                {isAdmin && product && (
+                  <EditProductDialog product={product}>
+                    <Button
+                      id="btn-edit-product"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3 gap-2"
+                    >
+                      <Pencil className="h-4 w-4" /> Editar produto
+                    </Button>
+                  </EditProductDialog>
+                )}
               </div>
             )}
           </div>

@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Tag, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Tag } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 import type { Product, ProductList } from '@/types/api'
+import { EditProductDialog } from '@/components/products/EditProductDialog'
+import { ProductForm, type ProductFormData } from '@/components/products/ProductForm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Table,
   TableBody,
@@ -41,58 +39,12 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 
-const productSchema = z.object({
-  brand: z.string().trim().min(1, 'Obrigatório'),
-  name: z.string().trim().min(1, 'Obrigatório'),
-  category: z.string().trim().min(1, 'Obrigatório'),
-})
-
-type ProductFormData = z.infer<typeof productSchema>
-
-function ProductForm({
-  defaultValues,
-  onSubmit,
-  isLoading,
-}: {
-  defaultValues?: ProductFormData
-  onSubmit: (data: ProductFormData) => void
-  isLoading: boolean
-}) {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ProductFormData>({
-    resolver: zodResolver(productSchema),
-    defaultValues,
-  })
-
-  return (
-    <form id="product-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {(['brand', 'name', 'category'] as const).map((field) => (
-        <div key={field} className="space-y-2">
-          <Label htmlFor={`product-${field}`}>
-            {{ brand: 'Marca', name: 'Nome', category: 'Categoria' }[field]}
-          </Label>
-          <Input id={`product-${field}`} {...register(field)} />
-          {errors[field] && <p className="text-sm text-destructive">{errors[field]?.message}</p>}
-        </div>
-      ))}
-      <Button id="product-form-submit" type="submit" className="w-full" disabled={isLoading}>
-        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        Salvar
-      </Button>
-    </form>
-  )
-}
-
 const SEARCH_DELAY_MS = 300
 
 export default function ProductsPage() {
   const queryClient = useQueryClient()
   const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
-  const [editProduct, setEditProduct] = useState<Product | null>(null)
 
   // Página e busca ficam na URL, para o "voltar" do navegador retornar ao mesmo ponto da lista
   const [params, setParams] = useSearchParams()
@@ -144,18 +96,6 @@ export default function ProductsPage() {
       goTo(1, '')
       toast.success('Produto criado!')
       setCreateOpen(false)
-    },
-    onError: (e: ApiError) => toast.error(e.message),
-  })
-
-  const updateMutation = useMutation({
-    mutationFn: (data: ProductFormData) => api.put<Product>(`/products/${editProduct!.id}`, data),
-    onSuccess: (product) => {
-      queryClient.invalidateQueries({ queryKey: ['products'] })
-      queryClient.invalidateQueries({ queryKey: ['product', product.id] })
-      queryClient.invalidateQueries({ queryKey: ['sku'] }) // a página de códigos exibe os dados do produto
-      toast.success('Produto atualizado!')
-      setEditProduct(null)
     },
     onError: (e: ApiError) => toast.error(e.message),
   })
@@ -250,36 +190,16 @@ export default function ProductsPage() {
                     </Link>
                     {isAdmin && (
                       <>
-                        <Dialog
-                          open={editProduct?.id === product.id}
-                          onOpenChange={(o) => !o && setEditProduct(null)}
-                        >
-                          <DialogTrigger asChild>
-                            <Button
-                              id={`btn-edit-${product.id}`}
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Editar ${product.name}`}
-                              onClick={() => setEditProduct(product)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>Editar Produto</DialogTitle>
-                            </DialogHeader>
-                            <ProductForm
-                              defaultValues={{
-                                brand: product.brand,
-                                name: product.name,
-                                category: product.category,
-                              }}
-                              onSubmit={updateMutation.mutate}
-                              isLoading={updateMutation.isPending}
-                            />
-                          </DialogContent>
-                        </Dialog>
+                        <EditProductDialog product={product}>
+                          <Button
+                            id={`btn-edit-${product.id}`}
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Editar ${product.name}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </EditProductDialog>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button
