@@ -115,6 +115,13 @@ npm test
 
 Para usar outro servidor, defina `TEST_DATABASE_URL`. O nome do banco precisa terminar em `_test`.
 
+Os testes do frontend simulam a API e não precisam do Docker nem do backend:
+
+```bash
+cd frontend
+npm test
+```
+
 ## Infraestrutura de Produção
 
 - **Frontend:** Netlify (SPA/PWA estático com fallback de rotas configurado)
