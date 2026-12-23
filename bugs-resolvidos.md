@@ -145,3 +145,8 @@ Registro dos principais problemas técnicos encontrados durante o desenvolviment
 - **Sintoma:** excluir pela tela de produtos um item que tinha SKUs falhava com erro 500 (`P2003`), embora a confirmação avisasse que os SKUs e códigos também seriam excluídos.
 - **Causa:** `DELETE /products/:id` excluía apenas o registro `Product`, enquanto ainda havia SKUs referenciando `productId`.
 - **Solução:** a rota (`backend/src/routes/products.ts`) passou a excluir códigos de barras, SKUs e produto, nessa ordem, em uma única transação. Editar ou excluir um produto inexistente agora retorna `404` em vez de `500`.
+
+### 23. Tela de erro e câmera ligada ao sair do scanner antes de a câmera abrir
+- **Sintoma:** tocar em "Escanear" e trocar de tela antes de a câmera abrir mostrava `Unexpected Application Error`, e a câmera continuava ligada.
+- **Causa:** `Html5Qrcode.stop()` lança o erro de forma síncrona quando a câmera ainda não iniciou, então o `.catch()` da limpeza em `useBarcodeScan.ts` não o capturava. A câmera terminava de abrir depois, sem ninguém para desligá-la.
+- **Solução:** a parada foi movida para uma função `async` com `try/catch`, e `startScan` desliga a câmera se a pessoa saiu ou cancelou enquanto ela abria. O hook também ignora leituras feitas durante o desligamento e um segundo toque no botão.

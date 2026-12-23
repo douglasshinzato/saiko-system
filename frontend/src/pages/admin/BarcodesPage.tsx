@@ -116,7 +116,7 @@ export default function BarcodesPage() {
             setCreateOpen(o)
             if (!o) {
               reset()
-              if (isScanning) stopScan()
+              stopScan() // também cancela uma câmera que ainda está ligando
             }
           }}>
             <DialogTrigger asChild>

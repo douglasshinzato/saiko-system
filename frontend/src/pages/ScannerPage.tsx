@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -15,26 +15,17 @@ export default function ScannerPage() {
   const [scannedCode, setScannedCode] = useState<string | null>(null)
   const [manualInput, setManualInput] = useState('')
 
-  const handleScan = useCallback(
-    (barcode: string) => {
-      if (barcode === scannedCode) return
-      setScannedCode(barcode)
-      stopScan()
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scannedCode],
-  )
-
-  const { isScanning, cameraError, startScan, stopScan } = useBarcodeScan({ onScan: handleScan })
+  const { isScanning, cameraError, startScan, stopScan } = useBarcodeScan({ onScan: lookup })
 
   const {
     data: result,
     isLoading,
     isError,
     error,
+    refetch,
   } = useQuery<LookupResult>({
     queryKey: ['lookup', scannedCode],
-    queryFn: () => api.get<LookupResult>(`/lookup/${scannedCode}`),
+    queryFn: () => api.get<LookupResult>(`/lookup/${encodeURIComponent(scannedCode!)}`),
     enabled: !!scannedCode,
     retry: false,
     // Cada consulta busca o preço atual, sem reaproveitar o resultado de um scan anterior
@@ -42,12 +33,18 @@ export default function ScannerPage() {
     gcTime: 0,
   })
 
+  function lookup(code: string) {
+    stopScan()
+    // Repetir o código não muda a queryKey, então é preciso pedir o preço atual de novo
+    if (code === scannedCode) refetch()
+    else setScannedCode(code)
+  }
+
   function handleManualSubmit(e: React.FormEvent) {
     e.preventDefault()
     const code = manualInput.trim()
     if (!code) return
-    if (isScanning) stopScan()
-    setScannedCode(code)
+    lookup(code)
     setManualInput('')
   }
 

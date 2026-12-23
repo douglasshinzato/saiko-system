@@ -7,9 +7,20 @@ interface UseBarcodeScanOptions {
   onScan: (barcode: string) => void
 }
 
+// O html5-qrcode lança o erro na hora se a câmera ainda não ligou; dentro de uma função async ele é capturado
+async function release(scanner: Html5Qrcode) {
+  try {
+    await scanner.stop()
+    scanner.clear()
+  } catch {
+    // ignorar erros de limpeza
+  }
+}
+
 export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
   const [isScanning, setIsScanning] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
+  // Câmera em uso. Fica null assim que se pede para parar, mesmo que ela ainda esteja ligando
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const onScanRef = useRef(onScan)
 
@@ -19,21 +30,29 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
   })
 
   const startScan = useCallback(async () => {
+    if (scannerRef.current) return
     setCameraError(null)
+    let scanner: Html5Qrcode | null = null
     try {
-      const scanner = new Html5Qrcode(SCANNER_ELEMENT_ID, { verbose: false })
+      scanner = new Html5Qrcode(SCANNER_ELEMENT_ID, { verbose: false })
       scannerRef.current = scanner
 
       await scanner.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 280, height: 120 } },
         (decodedText) => {
-          onScanRef.current(decodedText)
+          if (scannerRef.current === scanner) onScanRef.current(decodedText)
         },
         undefined,
       )
+      // A pessoa saiu ou cancelou enquanto a câmera ligava
+      if (scannerRef.current !== scanner) {
+        await release(scanner)
+        return
+      }
       setIsScanning(true)
     } catch {
+      if (scannerRef.current !== scanner) return
       setCameraError(
         'Não foi possível acessar a câmera. Verifique se você concedeu permissão.',
       )
@@ -42,25 +61,18 @@ export function useBarcodeScan({ onScan }: UseBarcodeScanOptions) {
   }, [])
 
   const stopScan = useCallback(async () => {
-    if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop()
-        scannerRef.current.clear()
-      } catch {
-        // ignorar erros de limpeza
-      }
-      scannerRef.current = null
-    }
+    const scanner = scannerRef.current
+    scannerRef.current = null
+    if (scanner) await release(scanner)
     setIsScanning(false)
   }, [])
 
   // Cleanup no unmount
   useEffect(() => {
     return () => {
-      if (scannerRef.current) {
-        scannerRef.current.stop().catch(() => {})
-        scannerRef.current = null
-      }
+      const scanner = scannerRef.current
+      scannerRef.current = null
+      if (scanner) void release(scanner)
     }
   }, [])
 
