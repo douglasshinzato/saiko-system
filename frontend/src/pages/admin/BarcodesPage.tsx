@@ -10,6 +10,14 @@ import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 import type { Barcode, Sku } from '@/types/api'
 import { formatSkuName } from '@/types/api'
+import {
+  BARCODE_SORT_LABELS,
+  loadBarcodeSort,
+  saveBarcodeSort,
+  sortBarcodes,
+  type BarcodeSort,
+} from '@/lib/barcodeSort'
+import { SortMenu } from '@/components/SortMenu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -55,6 +63,7 @@ export default function BarcodesPage() {
   const queryClient = useQueryClient()
   const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
+  const [sort, setSort] = useState<BarcodeSort>(loadBarcodeSort)
 
   const { data: sku, isLoading: loadingSku } = useQuery<Sku>({
     queryKey: ['sku', skuId],
@@ -66,6 +75,11 @@ export default function BarcodesPage() {
     queryFn: () => api.get<Barcode[]>(`/barcodes/sku/${skuId}`),
     enabled: !!skuId,
   })
+
+  const handleSortChange = (value: BarcodeSort) => {
+    setSort(value)
+    saveBarcodeSort(value)
+  }
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['barcodes', skuId] })
@@ -242,6 +256,15 @@ export default function BarcodesPage() {
         )}
       </div>
 
+      {!!barcodes?.length && (
+        <SortMenu
+          id="btn-sort-barcodes"
+          labels={BARCODE_SORT_LABELS}
+          value={sort}
+          onChange={handleSortChange}
+        />
+      )}
+
       <div className="rounded-lg border">
         <Table>
           <TableHeader>
@@ -264,7 +287,7 @@ export default function BarcodesPage() {
                   {isAdmin && <TableCell />}
                 </TableRow>
               ))}
-            {barcodes?.map((b) => (
+            {sortBarcodes(barcodes ?? [], sort).map((b) => (
               <TableRow key={b.id}>
                 <TableCell>
                   <Badge variant="outline" className="font-mono">

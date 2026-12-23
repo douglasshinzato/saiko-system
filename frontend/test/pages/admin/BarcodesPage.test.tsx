@@ -50,6 +50,23 @@ describe('lista', () => {
     screen.getByText('15/01/2026')
   })
 
+  it('ordena pelo critério escolhido e lembra a escolha', async () => {
+    openPage([
+      barcode({ id: 'b1', barcode: '222', createdAt: '2026-01-15T12:00:00.000Z' }),
+      barcode({ id: 'b2', barcode: '111', createdAt: '2026-01-16T12:00:00.000Z' }),
+      barcode({ id: 'b3', barcode: '333', createdAt: '2026-01-17T12:00:00.000Z' }),
+    ])
+    await screen.findByText('111')
+    const codes = () => screen.getAllByText(/^\d{3}$/).map((el) => el.textContent)
+    expect(codes()).toEqual(['333', '111', '222'])
+
+    await clickButton(/Ordenar/)
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Ordem alfabética' }))
+
+    expect(codes()).toEqual(['111', '222', '333'])
+    expect(localStorage.getItem('saiko-barcode-sort')).toBe('code')
+  })
+
   it('avisa quando não há códigos', async () => {
     openPage([])
     await screen.findByText('Nenhum código cadastrado ainda.')
@@ -149,6 +166,7 @@ it('a contagem na tela de SKUs acompanha os códigos adicionados', async () => {
 it('colaborador vê os códigos, sem adicionar ou remover', async () => {
   openPage([barcode()], {}, undefined, employee)
   await screen.findByText('789')
+  screen.getByRole('button', { name: /Ordenar/ })
   expect(screen.queryByRole('button', { name: /Novo|Remover/ })).toBeNull()
   expect(screen.queryByText('Ações')).toBeNull()
 })
