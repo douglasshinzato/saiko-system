@@ -21,7 +21,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
 
 const barcodeSchema = z.object({
-  barcode: z.string().min(1, 'Obrigatório'),
+  barcode: z.string().trim().min(1, 'Obrigatório'),
 })
 
 type BarcodeFormData = z.infer<typeof barcodeSchema>
@@ -196,7 +196,7 @@ export default function BarcodesPage() {
                   <div className="flex justify-end">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button id={`btn-delete-barcode-${b.id}`} variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                        <Button id={`btn-delete-barcode-${b.id}`} variant="ghost" size="icon" aria-label={`Remover ${b.barcode}`} className="text-destructive hover:text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>

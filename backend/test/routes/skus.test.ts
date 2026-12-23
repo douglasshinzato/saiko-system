@@ -199,3 +199,25 @@ describe('DELETE /skus/:id', () => {
     expect(response.json()).toEqual(NOT_FOUND)
   })
 })
+
+describe('espaços em volta do código', () => {
+  it('não permitem repetir o código ao criar nem ao editar', async () => {
+    const product = await createProduct()
+    await createSku(product.id, { sku: 'CS-7' })
+    const other = await createSku(product.id, { sku: 'CS-11' })
+
+    const created = await post(product.id, { sku: ' CS-7 ', description: '#7', price: 10 })
+    expect(created.statusCode).toBe(409)
+    expect(created.json()).toEqual(DUPLICATE)
+
+    const updated = await put(other.id, { sku: 'CS-7 ' })
+    expect(updated.statusCode).toBe(409)
+  })
+
+  it('código ou descrição só com espaços recebem 400', async () => {
+    const product = await createProduct()
+    const sku = { sku: 'CS-7', description: '#7', price: 10 }
+    expect((await post(product.id, { ...sku, sku: '  ' })).statusCode).toBe(400)
+    expect((await post(product.id, { ...sku, description: '  ' })).statusCode).toBe(400)
+  })
+})

@@ -1,0 +1,162 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import SkusPage from '@/pages/admin/SkusPage'
+import type { Sku } from '@/types/api'
+import { json, mockApi } from '../../helpers/api'
+import { barcode, product, sku } from '../../helpers/catalog'
+import { clickButton, fill, renderPage } from '../../helpers/page'
+
+const toastError = vi.spyOn(toast, 'error')
+beforeEach(() => toastError.mockClear())
+
+const seven = sku({ barcodes: [barcode()] })
+const eleven = sku({ id: 's2', sku: 'CS-11', description: '#11', price: '19.5' })
+
+function openPage(skus: Sku[], handlers: Parameters<typeof mockApi>[0] = {}) {
+  mockApi({
+    'GET /products/p1': () => json(product()),
+    'GET /skus/product/p1': () => json(skus),
+    ...handlers,
+  })
+  renderPage('/admin/products/p1/skus', {
+    '/admin/products': <p>Lista de produtos</p>,
+    '/admin/products/:productId/skus': <SkusPage />,
+  })
+}
+
+async function fillSku(price: string) {
+  await clickButton('Novo SKU')
+  await fill('Código SKU', 'CS-11')
+  await fill('Descrição', '#11')
+  await fill('Preço (R$)', price)
+  await clickButton('Salvar')
+}
+
+const names = () => screen.getAllByText(/^Chinu Sure #/).map((el) => el.textContent)
+
+describe('lista', () => {
+  it('mostra nome, código, preço e quantidade de códigos de barras', async () => {
+    openPage([seven, eleven])
+    await screen.findByText('Chinu Sure #7')
+    screen.getByText('CS-7')
+    screen.getByText(/R\$\s29,90/)
+    screen.getByText('1 código')
+    screen.getByText('0 códigos')
+  })
+
+  it('avisa quando não há SKUs', async () => {
+    openPage([])
+    await screen.findByText('Nenhum SKU cadastrado ainda.')
+  })
+
+  it('ordena pelo critério escolhido e lembra a escolha', async () => {
+    openPage([eleven, seven])
+    await screen.findByText('Chinu Sure #7')
+    expect(names()).toEqual(['Chinu Sure #7', 'Chinu Sure #11'])
+
+    await clickButton(/Ordenar/)
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Menor preço' }))
+
+    expect(names()).toEqual(['Chinu Sure #11', 'Chinu Sure #7'])
+    expect(localStorage.getItem('saiko-sku-sort')).toBe('priceAsc')
+  })
+})
+
+describe('cadastro e edição', () => {
+  it.each([
+    ['29,90', 29.9],
+    ['29.9', 29.9],
+    ['30', 30],
+    [' 30 ', 30],
+  ])('cria com o preço "%s"', async (text, price) => {
+    const skus = [seven]
+    const create = vi.fn(() => {
+      skus.push(eleven)
+      return json(eleven, 201)
+    })
+    openPage(skus, { 'POST /skus/product/p1': create })
+    await fillSku(text)
+    await screen.findByText('Chinu Sure #11')
+    expect(create).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-11', description: '#11', price })
+  })
+
+  it.each(['', 'abc', '-5', '29,999', '1.299,90', '0', '0,00'])('recusa o preço "%s"', async (text) => {
+    const create = vi.fn(() => json(eleven, 201))
+    openPage([], { 'POST /skus/product/p1': create })
+    await fillSku(text)
+    await screen.findByText(/Preço inválido/)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('recusa código e descrição só com espaços', async () => {
+    const create = vi.fn(() => json(eleven, 201))
+    openPage([], { 'POST /skus/product/p1': create })
+    await clickButton('Novo SKU')
+    await fill('Código SKU', '  ')
+    await fill('Descrição', '  ')
+    await fill('Preço (R$)', '10')
+    await clickButton('Salvar')
+    expect(await screen.findAllByText('Obrigatório')).toHaveLength(2)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('na edição, mostra o preço com vírgula e envia só o que foi preenchido', async () => {
+    const skus = [seven]
+    const update = vi.fn(() => {
+      skus[0] = { ...seven, price: '35' }
+      return json(skus[0])
+    })
+    openPage(skus, { 'PUT /skus/s1': update })
+    await clickButton('Editar CS-7')
+    expect(screen.getByLabelText<HTMLInputElement>('Preço (R$)').value).toBe('29,9')
+    await fill('Preço (R$)', '35')
+    await clickButton('Salvar')
+
+    await screen.findByText(/R\$\s35,00/)
+    expect(update).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-7', description: '#7', price: 35 })
+  })
+
+  it('código repetido mostra o motivo e mantém o formulário aberto', async () => {
+    const message = 'Já existe um SKU com este código neste produto.'
+    openPage([seven], { 'POST /skus/product/p1': () => json({ message }, 409) })
+    await fillSku('10')
+    await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith(message))
+    expect(screen.getByLabelText<HTMLInputElement>('Código SKU').value).toBe('CS-11')
+  })
+})
+
+describe('exclusão', () => {
+  const removeFrom = (skus: Sku[]) => () => {
+    skus.shift()
+    return new Response(null, { status: 204 })
+  }
+
+  it('exclui um de vários SKUs e continua na tela', async () => {
+    const skus = [seven, eleven]
+    openPage(skus, { 'DELETE /skus/s1': removeFrom(skus) })
+    await clickButton('Excluir CS-7')
+    expect(screen.getByRole('alertdialog').textContent).not.toContain('produto pai')
+    await clickButton('Excluir')
+    await waitFor(() => expect(screen.queryByText('Chinu Sure #7')).toBeNull())
+    screen.getByText('Chinu Sure #11')
+  })
+
+  it('ao excluir o último, avisa que o produto também sai e volta para a lista de produtos', async () => {
+    const skus = [seven]
+    openPage(skus, { 'DELETE /skus/s1': removeFrom(skus) })
+    await clickButton('Excluir CS-7')
+    expect(screen.getByRole('alertdialog').textContent).toContain('o produto pai também será excluído')
+    await clickButton('Excluir')
+    await screen.findByText('Lista de produtos')
+  })
+
+  it('se a exclusão do último falhar, continua na tela', async () => {
+    openPage([seven], { 'DELETE /skus/s1': () => json({ message: 'Erro interno' }, 500) })
+    await clickButton('Excluir CS-7')
+    await clickButton('Excluir')
+    await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith('Erro interno'))
+    screen.getByText('Chinu Sure #7')
+  })
+})
