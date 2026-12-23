@@ -122,6 +122,8 @@ cd frontend
 npm test
 ```
 
+A cada pull request e a cada push na `main`, o GitHub Actions roda os testes, o build e o lint (`.github/workflows/tests.yml`).
+
 ## Infraestrutura de Produção
 
 - **Frontend:** Netlify (SPA/PWA estático com fallback de rotas configurado)
