@@ -131,6 +131,9 @@ describe('POST /skus/product/:productId', () => {
     { ...payload, price: 0 },
     { ...payload, price: -1 },
     { ...payload, price: '29.90' },
+    { ...payload, price: 0.001 },
+    { ...payload, price: 1_000_000 },
+    { ...payload, price: 7_891_234_567_890 },
     { sku: 'CS-7', description: '#7' },
   ])('recusa dados inválidos: %j', async (invalid) => {
     const product = await createProduct()
@@ -140,6 +143,12 @@ describe('POST /skus/product/:productId', () => {
 })
 
 describe('PUT /skus/:id', () => {
+  it('aceita o preço máximo e recusa um acima dele', async () => {
+    const sku = await createSku((await createProduct()).id)
+    expect((await put(sku.id, { price: 999_999.99 })).statusCode).toBe(200)
+    expect((await put(sku.id, { price: 1_000_000 })).statusCode).toBe(400)
+  })
+
   it('altera só os campos enviados', async () => {
     const product = await createProduct()
     const sku = await createSku(product.id, { barcodes: ['789'] })

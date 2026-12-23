@@ -62,6 +62,11 @@ describe('LoginPage', () => {
       () => json({ message: 'Credenciais inválidas.' }, 401),
       'Usuário ou senha incorretos.',
     ],
+    [
+      'usuário bloqueado',
+      () => json({ message: 'Muitas senhas erradas.' }, 429),
+      'Muitas senhas erradas.',
+    ],
     ['erro da API', () => json({ message: 'Erro interno' }, 500), 'Erro interno'],
     [
       'falha de conexão',

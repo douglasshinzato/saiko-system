@@ -85,7 +85,7 @@ describe('cadastro e edição', () => {
     expect(create).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-11', description: '#11', price })
   })
 
-  it.each(['', 'abc', '-5', '29,999', '1.299,90', '0', '0,00'])(
+  it.each(['', 'abc', '-5', '29,999', '1.299,90', '0', '0,00', '1000000', '7891234567890'])(
     'recusa o preço "%s"',
     async (text) => {
       const create = vi.fn(() => json(eleven, 201))

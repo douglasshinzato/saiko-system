@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import bcrypt from 'bcryptjs'
 import { prisma } from '../lib/prisma.js'
+import { clearLoginAttempts } from '../lib/loginAttempts.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import { createUserSchema, updateUserSchema, userParamsSchema } from '../schemas/user.js'
 
@@ -84,6 +85,8 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
         data: { name, username, role, passwordHash },
         select: { id: true, name: true, username: true, role: true, createdAt: true },
       })
+
+      if (password) clearLoginAttempts(user.username)
 
       return reply.send(user)
     },
