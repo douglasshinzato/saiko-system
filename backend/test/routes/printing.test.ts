@@ -64,6 +64,7 @@ describe('POST /label-orders/:id/print', () => {
     expect(await prisma.labelOrder.findUnique({ where: { id: order.id } })).toMatchObject({
       productName: 'Deep Thunder',
       status: 'PENDING',
+      printedAt: expect.any(Date),
     })
   })
 
@@ -117,7 +118,31 @@ describe('POST /label-orders/:id/print', () => {
     await sendResult(job.id, 'Impressora desligada.')
     expect((await response).statusCode).toBe(502)
     expect((await response).json()).toEqual({ message: 'Impressora desligada.' })
+    expect((await prisma.labelOrder.findUnique({ where: { id: order.id } }))?.printedAt).toBeNull()
   })
+
+  it.each(['depois', 'durante'])(
+    'editar o pedido (%s da impressão) não o deixa como impresso',
+    async (when) => {
+      const order = await createOrder({ userId: admin.id })
+      const edit = () =>
+        app.inject({
+          method: 'PUT',
+          url: `/label-orders/${order.id}`,
+          headers: authHeaders(app, admin),
+          payload: { productName: 'Outro', price: 50, needsPriceUpdate: false, quantity: 4 },
+        })
+      const response = print(order.id)
+      const job = (await nextJob()).json<{ id: string }>()
+      if (when === 'durante') expect((await edit()).statusCode).toBe(200)
+      await sendResult(job.id, null)
+      expect((await response).statusCode).toBe(204)
+      if (when === 'depois') expect((await edit()).statusCode).toBe(200)
+
+      const saved = await prisma.labelOrder.findUnique({ where: { id: order.id } })
+      expect(saved).toMatchObject({ productName: 'Outro', printedAt: null })
+    },
+  )
 
   it('sem o programa da loja conectado, avisa e não guarda a impressão para depois', async () => {
     const order = await createOrder()

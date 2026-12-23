@@ -79,6 +79,7 @@ model LabelOrder {
   user        User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
   requestedBy String // nome na data do pedido: continua legível se a conta for excluída
   createdAt   DateTime         @default(now())
+  printedAt   DateTime? // última impressão enviada à impressora
   closedAt    DateTime? // conclusão ou cancelamento
 }
 

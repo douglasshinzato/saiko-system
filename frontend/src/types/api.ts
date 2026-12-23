@@ -73,6 +73,7 @@ export interface LabelOrder {
   userId: string | null // null se a conta foi excluída
   requestedBy: string
   createdAt: string
+  printedAt: string | null // última impressão
   closedAt: string | null
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { AlertCircle, Copy, Loader2 } from 'lucide-react'
+import { AlertCircle, Copy, Loader2, Printer } from 'lucide-react'
 import { copyText } from '@/lib/clipboard'
-import { formatPrice, type LabelOrder } from '@/types/api'
+import { formatDateTime, formatPrice, type LabelOrder } from '@/types/api'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -33,6 +33,7 @@ export function CompleteOrderDialog({
   isLoading,
 }: CompleteOrderDialogProps) {
   const [notes, setNotes] = useState('')
+  const [isPrinted, setIsPrinted] = useState(!!order.printedAt)
   // A API recusa a conclusão neste caso; o aviso evita imprimir a etiqueta antes de descobrir
   const catalogPrice = order.sku && Number(order.sku.price)
   const priceChanged =
@@ -87,7 +88,20 @@ export function CompleteOrderDialog({
         <div className="rounded-lg border p-4">
           <LabelPriceRows debit={Number(order.newPrice ?? order.price)} />
         </div>
-        <PrintLabels order={order} disabled={priceChanged} />
+        {order.printedAt && (
+          <Alert>
+            <Printer className="h-4 w-4" />
+            <AlertDescription>
+              Estas etiquetas já foram impressas em {formatDateTime(order.printedAt)}.
+            </AlertDescription>
+          </Alert>
+        )}
+        <PrintLabels
+          order={order}
+          disabled={priceChanged}
+          isPrinted={isPrinted}
+          onPrinted={() => setIsPrinted(true)}
+        />
         <form
           id="complete-order-form"
           className="space-y-4"
@@ -100,14 +114,21 @@ export function CompleteOrderDialog({
             <Label htmlFor="order-notes">Observações (opcional)</Label>
             <Input id="order-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
+          {isPrinted && (
+            <p className="text-sm font-medium">
+              As etiquetas saíram certas? Conclua o pedido
+              {order.newPrice && order.skuId && ' para o preço novo valer no scanner'}.
+            </p>
+          )}
           <Button
             id="complete-order-submit"
             type="submit"
-            variant="outline"
+            variant={isPrinted ? 'default' : 'outline'}
             className="w-full"
             disabled={isLoading || priceChanged}
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Marcar como concluído
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{' '}
+            {isPrinted ? 'Sim, concluir pedido' : 'Marcar como concluído'}
           </Button>
         </form>
       </DialogContent>
