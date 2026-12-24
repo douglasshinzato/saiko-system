@@ -1,10 +1,11 @@
 {
   "name": "saiko-system",
   "private": true,
-  "description": "Monorepo — Prettier e dicionários do CSpell (usados pela extensão do VS Code)",
+  "description": "Monorepo — Prettier, testes de ponta a ponta e dicionários do CSpell (usados pela extensão do VS Code)",
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@cspell/dict-css": "^4.0.17",
@@ -12,6 +13,7 @@
     "@cspell/dict-node": "^5.0.5",
     "@cspell/dict-npm": "^5.1.11",
     "@cspell/dict-typescript": "^3.2.0",
+    "@playwright/test": "^1.63.0",
     "prettier": "^3.10.3"
   }
 }

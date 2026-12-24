@@ -24,6 +24,10 @@ dist-pwa/
 sw.js
 workbox-*.js
 
+# Playwright
+test-results/
+playwright-report/
+
 # Logs
 *.log
 npm-debug.log*
