@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './guards'
+import { RouteError } from './RouteError'
 import { Layout } from '@/components/layout/Layout'
 
 // Lazy loading para reduzir bundle inicial
@@ -29,7 +30,7 @@ function withSuspense(Component: React.ComponentType) {
   )
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   // Rotas públicas (só acessíveis sem login)
   {
     element: <PublicOnlyRoute />,
@@ -71,4 +72,7 @@ export const router = createBrowserRouter([
   // Fallback — guards redirecionam para login ou scanner conforme auth
   { path: '/', element: <Navigate to="/scanner" replace /> },
   { path: '*', element: <Navigate to="/scanner" replace /> },
-])
+]
+
+// Um erro em qualquer tela mostra o RouteError
+export const router = createBrowserRouter([{ errorElement: <RouteError />, children: routes }])
