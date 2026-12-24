@@ -26,6 +26,7 @@ const order = (data: Partial<LabelOrder> = {}): LabelOrder => ({
   userId: employee.id,
   requestedBy: employee.name,
   createdAt: '2026-01-15T12:00:00.000Z',
+  printedAt: null,
   closedAt: null,
   ...data,
 })
@@ -234,6 +235,16 @@ describe('imprimir', () => {
     )
     expect(print.mock.calls[0]![0]).toEqual({ labelName: 'TRANCADA 0,20MM' })
     screen.getByRole('dialog')
+    screen.getByText(/As etiquetas saíram certas\?/)
+    screen.getByRole('button', { name: 'Sim, concluir pedido' })
+  })
+
+  it('avisa que o pedido já foi impresso antes de imprimir de novo', async () => {
+    openPage(admin, [order({ printedAt: '2026-01-15T12:00:00.000Z' })])
+    await screen.findByText(/^Impresso em/)
+    await clickButton('Concluir')
+    await screen.findByText(/já foram impressas em/)
+    screen.getByRole('button', { name: 'Imprimir de novo' })
   })
 
   it('mostra o erro da impressora e permite tentar de novo', async () => {

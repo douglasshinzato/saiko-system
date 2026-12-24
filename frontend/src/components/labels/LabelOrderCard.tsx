@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Pencil, RotateCcw, X } from 'lucide-react'
+import { ArrowRight, Check, Pencil, Printer, RotateCcw, X } from 'lucide-react'
 import { formatDateTime, formatPrice, type LabelOrder, type LabelOrderStatus } from '@/types/api'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -66,6 +66,11 @@ export function LabelOrderCard({
           {order.quantity} {order.quantity === 1 ? 'etiqueta' : 'etiquetas'} · {order.requestedBy} ·{' '}
           {formatDateTime(order.createdAt)}
         </p>
+        {order.printedAt && (
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Printer className="h-3 w-3" /> Impresso em {formatDateTime(order.printedAt)}
+          </p>
+        )}
         {order.notes && <p className="break-words text-sm">Observações: {order.notes}</p>}
       </div>
 

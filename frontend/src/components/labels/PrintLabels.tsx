@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Printer } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, type ApiError } from '@/lib/api'
@@ -9,15 +9,28 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+interface PrintLabelsProps {
+  order: LabelOrder
+  disabled: boolean
+  /** Já impresso: imprimir de novo deixa de ser a ação principal. */
+  isPrinted: boolean
+  onPrinted: () => void
+}
+
 // Imprime as etiquetas na loja. O nome pode ser encurtado sem mudar o do produto.
-export function PrintLabels({ order, disabled }: { order: LabelOrder; disabled: boolean }) {
+export function PrintLabels({ order, disabled, isPrinted, onPrinted }: PrintLabelsProps) {
+  const queryClient = useQueryClient()
   const [name, setName] = useState(order.productName)
   const labelName = toLabelName(name)
   const tooLong = labelName.length > LABEL_NAME_MAX
 
   const mutation = useMutation({
     mutationFn: () => api.post<void>(`/label-orders/${order.id}/print`, { labelName }),
-    onSuccess: () => toast.success('Etiquetas enviadas para a impressora!'),
+    onSuccess: () => {
+      toast.success('Etiquetas enviadas para a impressora!')
+      onPrinted()
+      queryClient.invalidateQueries({ queryKey: ['label-orders'] }) // mostra a data da impressão
+    },
     onError: (e: ApiError) => toast.error(e.message),
   })
 
@@ -41,6 +54,7 @@ export function PrintLabels({ order, disabled }: { order: LabelOrder; disabled: 
       </p>
       <Button
         id="print-labels"
+        variant={isPrinted ? 'outline' : 'default'}
         className="w-full gap-2"
         disabled={disabled || !labelName || tooLong || mutation.isPending}
         onClick={() => mutation.mutate()}
@@ -50,7 +64,7 @@ export function PrintLabels({ order, disabled }: { order: LabelOrder; disabled: 
         ) : (
           <Printer className="h-4 w-4" />
         )}{' '}
-        Imprimir etiquetas
+        {isPrinted ? 'Imprimir de novo' : 'Imprimir etiquetas'}
       </Button>
     </div>
   )

@@ -136,7 +136,8 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       const data = await toOrderData(request.body)
       if (!data) return reply.status(404).send(SKU_NOT_FOUND)
 
-      const order = await updatePending(id, data)
+      // As etiquetas já impressas podem não valer mais depois da edição
+      const order = await updatePending(id, { ...data, printedAt: null })
       if (!order) return reply.status(409).send(NOT_PENDING)
       return reply.send(order)
     },
@@ -183,6 +184,17 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       const outcome = await printLabels(labelTspl(request.body.labelName, debit, order.quantity))
       switch (outcome.status) {
         case 'sent':
+          // Se o pedido foi editado durante a impressão, estas etiquetas são da versão anterior
+          await prisma.labelOrder.updateMany({
+            where: {
+              id: order.id,
+              productName: order.productName,
+              price: order.price,
+              newPrice: order.newPrice,
+              quantity: order.quantity,
+            },
+            data: { printedAt: new Date() },
+          })
           return reply.status(204).send()
         case 'offline':
           return reply.status(503).send(PRINTER_OFFLINE)
