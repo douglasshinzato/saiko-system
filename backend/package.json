@@ -24,7 +24,7 @@
     "@types/pg": "^8.20.4",
     "bcryptjs": "^3.0.3",
     "fastify": "^5.8.5",
-    "fastify-type-provider-zod": "^6.1.0",
+    "fastify-type-provider-zod": "^7.0.0",
     "pg": "^8.22.0",
     "zod": "^4.4.3"
   },
