@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Calculator, ScanBarcode, Tags, Package, LogOut, User, Users, KeyRound } from 'lucide-react'
+import logo from '@/assets/logo.png'
 import { useAuth } from '@/hooks/useAuth'
 import { usePendingOrders } from '@/hooks/usePendingOrders'
 import { Button } from '@/components/ui/button'
@@ -34,13 +35,8 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4">
         {/* Logo: some no celular, onde os ícones do menu ocupam a largura toda */}
-        <Link
-          to="/scanner"
-          aria-label="Saiko"
-          className="hidden items-center gap-2 font-bold text-lg tracking-tight sm:flex"
-        >
-          <ScanBarcode className="h-5 w-5 text-primary" />
-          <span>Saiko</span>
+        <Link to="/scanner" aria-label="Saiko" className="hidden shrink-0 sm:block">
+          <img src={logo} alt="" className="h-9 w-auto rounded-md" />
         </Link>
 
         <Separator orientation="vertical" className="hidden h-5 sm:block" />

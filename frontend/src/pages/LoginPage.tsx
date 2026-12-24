@@ -1,9 +1,10 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ScanBarcode, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
+import logo from '@/assets/logo.png'
 import { useAuth } from '@/hooks/useAuth'
 import { api, ApiError } from '@/lib/api'
 import { type AuthResponse } from '@/types/api'
@@ -54,9 +55,7 @@ export default function LoginPage() {
 
       <Card className="w-full max-w-sm shadow-xl">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <ScanBarcode className="h-6 w-6" />
-          </div>
+          <img src={logo} alt="" className="mx-auto mb-2 h-24 w-auto rounded-xl" />
           <CardTitle className="text-2xl">Saiko</CardTitle>
           <CardDescription>Consulta de preços por código de barras</CardDescription>
         </CardHeader>
