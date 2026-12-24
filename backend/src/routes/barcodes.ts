@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import pkg from '@prisma/client'
 const { Prisma } = pkg
 import { prisma } from '../lib/prisma.js'
+import { changeCatalog } from '../lib/catalog.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import {
@@ -35,13 +36,12 @@ export const barcodeRoutes: FastifyPluginAsyncZod = async (app) => {
       const { skuId } = request.params
       const { barcode } = request.body
 
-      const sku = await prisma.sku.findUnique({ where: { id: skuId } })
-      if (!sku) return reply.status(404).send({ message: 'SKU não encontrado.' })
-
       try {
-        const created = await prisma.barcode.create({
-          data: { barcode, skuId },
+        const created = await changeCatalog(async (tx) => {
+          const sku = await tx.sku.findUnique({ where: { id: skuId } })
+          return sku && tx.barcode.create({ data: { barcode, skuId } })
         })
+        if (!created) return reply.status(404).send({ message: 'SKU não encontrado.' })
         return reply.status(201).send(created)
       } catch (err) {
         // ⚠️ Risco crítico: constraint única — retornar 409 amigável, não erro bruto do banco

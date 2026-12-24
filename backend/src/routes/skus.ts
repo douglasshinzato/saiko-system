@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { Product, Sku } from '@prisma/client'
 import { prisma } from '../lib/prisma.js'
+import { type Answer, changeCatalog } from '../lib/catalog.js'
 import { findDuplicateSku, suggestSkuCode } from '../lib/skuCode.js'
 import { requireAuth } from '../hooks/requireAuth.js'
 import { requireAdmin } from '../hooks/requireAdmin.js'
@@ -68,7 +69,7 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const product = await prisma.product.findUnique({ where: { id: request.params.productId } })
       if (!product) return reply.status(404).send({ message: 'Produto não encontrado.' })
-      return reply.send({ sku: await suggestSkuCode(product, request.query.description) })
+      return reply.send({ sku: await suggestSkuCode(prisma, product, request.query.description) })
     },
   )
 
@@ -80,21 +81,25 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
       onRequest: [requireAdmin],
     },
     async (request, reply) => {
-      const { productId } = request.params
+      const { status, body } = await changeCatalog<Answer>(async (tx) => {
+        const { productId } = request.params
 
-      const product = await prisma.product.findUnique({ where: { id: productId } })
-      if (!product) return reply.status(404).send({ message: 'Produto não encontrado.' })
+        const product = await tx.product.findUnique({ where: { id: productId } })
+        if (!product) return { status: 404, body: { message: 'Produto não encontrado.' } }
 
-      const code = request.body.sku ?? (await suggestSkuCode(product, request.body.description))
+        const code =
+          request.body.sku ?? (await suggestSkuCode(tx, product, request.body.description))
 
-      const duplicate = await findDuplicateSku(code)
-      if (duplicate) return reply.status(409).send({ message: duplicateMessage(duplicate) })
+        const duplicate = await findDuplicateSku(tx, code)
+        if (duplicate) return { status: 409, body: { message: duplicateMessage(duplicate) } }
 
-      const sku = await prisma.sku.create({
-        data: { ...request.body, sku: code, productId },
-        include: { barcodes: true },
+        const sku = await tx.sku.create({
+          data: { ...request.body, sku: code, productId },
+          include: { barcodes: true },
+        })
+        return { status: 201, body: sku }
       })
-      return reply.status(201).send(sku)
+      return reply.status(status).send(body)
     },
   )
 
@@ -103,18 +108,18 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     { schema: { params: skuParamsSchema, body: updateSkuSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
-      const currentSku = await prisma.sku.findUnique({
-        where: { id: request.params.id },
-      })
+      const { status, body } = await changeCatalog<Answer>(async (tx) => {
+        const currentSku = await tx.sku.findUnique({
+          where: { id: request.params.id },
+        })
 
-      if (!currentSku) return reply.status(404).send({ message: 'SKU não encontrado.' })
+        if (!currentSku) return { status: 404, body: { message: 'SKU não encontrado.' } }
 
-      if (request.body.sku && request.body.sku !== currentSku.sku) {
-        const duplicate = await findDuplicateSku(request.body.sku, currentSku.id)
-        if (duplicate) return reply.status(409).send({ message: duplicateMessage(duplicate) })
-      }
+        if (request.body.sku && request.body.sku !== currentSku.sku) {
+          const duplicate = await findDuplicateSku(tx, request.body.sku, currentSku.id)
+          if (duplicate) return { status: 409, body: { message: duplicateMessage(duplicate) } }
+        }
 
-      const sku = await prisma.$transaction(async (tx) => {
         const updated = await tx.sku.update({
           where: { id: request.params.id },
           data: request.body,
@@ -130,9 +135,9 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
             },
           })
         }
-        return updated
+        return { status: 200, body: updated }
       })
-      return reply.send(sku)
+      return reply.status(status).send(body)
     },
   )
 
@@ -141,19 +146,19 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     { schema: { params: skuParamsSchema }, onRequest: [requireAdmin] },
     async (request, reply) => {
-      const { id } = request.params
+      const { status, body } = await changeCatalog<Answer>(async (tx) => {
+        const { id } = request.params
 
-      const sku = await prisma.sku.findUnique({
-        where: { id },
-        select: { productId: true },
-      })
-      if (!sku) return reply.status(404).send({ message: 'SKU não encontrado.' })
+        const sku = await tx.sku.findUnique({
+          where: { id },
+          select: { productId: true },
+        })
+        if (!sku) return { status: 404, body: { message: 'SKU não encontrado.' } }
 
-      const siblingCount = await prisma.sku.count({
-        where: { productId: sku.productId },
-      })
+        const siblingCount = await tx.sku.count({
+          where: { productId: sku.productId },
+        })
 
-      await prisma.$transaction(async (tx) => {
         // Excluir os códigos de barras associados primeiro
         await tx.barcode.deleteMany({ where: { skuId: id } })
 
@@ -163,9 +168,10 @@ export const skuRoutes: FastifyPluginAsyncZod = async (app) => {
         if (siblingCount === 1) {
           await tx.product.delete({ where: { id: sku.productId } })
         }
-      })
 
-      return reply.status(204).send()
+        return { status: 204 }
+      })
+      return reply.status(status).send(body)
     },
   )
 }
