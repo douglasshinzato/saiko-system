@@ -33,14 +33,9 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4">
-        {/* Logo: some no celular, onde os ícones do menu ocupam a largura toda */}
-        <Link
-          to="/scanner"
-          aria-label="Saiko"
-          className="hidden items-center gap-2 font-bold text-lg tracking-tight sm:flex"
-        >
-          <ScanBarcode className="h-5 w-5 text-primary" />
-          <span>Saiko</span>
+        {/* Nome: some no celular, onde os ícones do menu ocupam a largura toda */}
+        <Link to="/scanner" className="hidden shrink-0 text-lg font-bold tracking-tight sm:block">
+          Saiko Pesca
         </Link>
 
         <Separator orientation="vertical" className="hidden h-5 sm:block" />
