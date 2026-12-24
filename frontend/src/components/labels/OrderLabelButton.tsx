@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Tags } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import type { LabelOrder, LabelOrderInput } from '@/types/api'
-import { Button, type ButtonProps } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,13 @@ import {
 import { LabelOrderForm } from './LabelOrderForm'
 
 // Botão que abre o pedido de etiqueta de um SKU, com o nome e o preço do catálogo
-export function OrderLabelButton({ skuId, size }: { skuId: string; size?: ButtonProps['size'] }) {
+export function OrderLabelButton({
+  skuId,
+  size,
+}: {
+  skuId: string
+  size?: ComponentProps<typeof Button>['size']
+}) {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
 

@@ -38,7 +38,10 @@ export function Header() {
           Saiko Pesca
         </Link>
 
-        <Separator orientation="vertical" className="hidden h-5 sm:block" />
+        <Separator
+          orientation="vertical"
+          className="hidden h-5 data-vertical:self-center sm:block"
+        />
 
         {/* Nav links */}
         <nav className="flex items-center sm:gap-1">
@@ -93,7 +96,7 @@ export function Header() {
                 <span className="hidden max-w-40 truncate sm:inline">{user?.name}</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-auto">
               <DropdownMenuLabel>{user?.name}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setPasswordOpen(true)}>

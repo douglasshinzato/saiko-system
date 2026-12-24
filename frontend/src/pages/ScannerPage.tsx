@@ -66,7 +66,7 @@ export default function ScannerPage() {
 
       {/* Scanner de câmera */}
       <Card>
-        <CardContent className="pt-6 space-y-4">
+        <CardContent className="gap-4">
           {/* Área do vídeo — html5-qrcode monta o vídeo aqui */}
           <div id={SCANNER_ELEMENT_ID} className="w-full overflow-hidden rounded-lg" />
 
@@ -123,7 +123,7 @@ export default function ScannerPage() {
 
           {isLoading && (
             <Card>
-              <CardContent className="pt-6 space-y-3">
+              <CardContent>
                 <Skeleton className="h-5 w-3/4" />
                 <Skeleton className="h-4 w-1/2" />
                 <Skeleton className="h-8 w-1/3" />
@@ -141,7 +141,7 @@ export default function ScannerPage() {
           )}
 
           {result && (
-            <Card className="bg-card/50 p-5 space-y-4 shadow-md border-primary/30">
+            <Card className="gap-4 bg-card/50 p-5 shadow-md ring-primary/30">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {result.sku.product.category && (
@@ -170,7 +170,7 @@ export default function ScannerPage() {
 
               <div className="border-t border-border/80 pt-3 flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">Preço</span>
-                <span className="text-3xl font-extrabold tracking-tight text-primary">
+                <span className="text-3xl font-extrabold tracking-tight">
                   {formatPrice(result.sku.price)}
                 </span>
               </div>

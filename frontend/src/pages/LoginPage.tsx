@@ -53,13 +53,13 @@ export default function LoginPage() {
         <div className="absolute -top-1/4 left-1/2 h-[600px] w-[600px] -translate-x-1/2 rounded-full bg-primary/5 blur-3xl" />
       </div>
 
-      <Card className="grid w-full max-w-sm overflow-hidden shadow-xl md:max-w-4xl md:grid-cols-2">
+      <Card className="grid w-full max-w-sm gap-0 overflow-hidden py-0 shadow-xl md:max-w-4xl md:grid-cols-2">
         {/* Logo: acima do formulário no celular, à direita em telas maiores */}
         <div className="flex items-center justify-center bg-black p-6 md:order-last">
           <img src={logo} alt="Saiko Pesca" className="w-full max-w-52 md:max-w-none" />
         </div>
 
-        <div className="md:py-6">
+        <div className="space-y-6 py-6 md:py-12">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl">Login</CardTitle>
           </CardHeader>

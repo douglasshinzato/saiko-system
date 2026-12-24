@@ -44,7 +44,7 @@ export function CategoryField({
     <div className="space-y-2">
       <Label htmlFor="product-category">Categoria</Label>
       <Select value={isNew ? NEW_CATEGORY : value} onValueChange={handleSelect}>
-        <SelectTrigger id="product-category">
+        <SelectTrigger id="product-category" className="w-full">
           <SelectValue placeholder="Escolha uma categoria" />
         </SelectTrigger>
         <SelectContent>

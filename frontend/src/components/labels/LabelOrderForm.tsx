@@ -154,7 +154,12 @@ function OrderFields({
           control={control}
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="order-price-update" ref={field.ref} onBlur={field.onBlur}>
+              <SelectTrigger
+                id="order-price-update"
+                className="w-full"
+                ref={field.ref}
+                onBlur={field.onBlur}
+              >
                 <SelectValue placeholder="Escolha" />
               </SelectTrigger>
               <SelectContent>

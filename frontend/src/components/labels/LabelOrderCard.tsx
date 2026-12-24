@@ -1,6 +1,7 @@
+import type { ComponentProps } from 'react'
 import { ArrowRight, Check, Pencil, Printer, RotateCcw, X } from 'lucide-react'
 import { formatDateTime, formatPrice, type LabelOrder, type LabelOrderStatus } from '@/types/api'
-import { Badge, type BadgeProps } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -15,7 +16,10 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 
-const STATUS: Record<LabelOrderStatus, { label: string; variant: BadgeProps['variant'] }> = {
+const STATUS: Record<
+  LabelOrderStatus,
+  { label: string; variant: ComponentProps<typeof Badge>['variant'] }
+> = {
   PENDING: { label: 'Pendente', variant: 'default' },
   COMPLETED: { label: 'Concluído', variant: 'secondary' },
   CANCELLED: { label: 'Cancelado', variant: 'outline' },
@@ -102,10 +106,7 @@ export function LabelOrderCard({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Voltar</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive hover:bg-destructive/90"
-                  onClick={onCancel}
-                >
+                <AlertDialogAction variant="destructive" onClick={onCancel}>
                   Cancelar pedido
                 </AlertDialogAction>
               </AlertDialogFooter>

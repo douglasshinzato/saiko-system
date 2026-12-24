@@ -215,8 +215,8 @@ export default function SkusPage() {
             </Card>
           ))}
         {sortedSkus.map((sku) => (
-          <Card key={sku.id} className="flex flex-col">
-            <CardHeader className="pb-2">
+          <Card key={sku.id} className="gap-4">
+            <CardHeader>
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="text-base">
@@ -226,17 +226,15 @@ export default function SkusPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col justify-end mt-2">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-lg font-bold text-primary">{formatPrice(sku.price)}</span>
+            <CardContent className="flex-1 justify-end">
+              <div className="flex items-center justify-between">
+                <span className="text-lg font-bold">{formatPrice(sku.price)}</span>
                 <Badge variant="secondary" className="font-mono text-xs">
                   {sku.barcodes?.length || 0} {sku.barcodes?.length === 1 ? 'código' : 'códigos'}
                 </Badge>
               </div>
-              <div className="mb-2">
-                <OrderLabelButton skuId={sku.id} size="sm" />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t">
+              <OrderLabelButton skuId={sku.id} size="sm" />
+              <div className="flex justify-end gap-2 pt-3 border-t">
                 <Link to={`/admin/skus/${sku.id}/barcodes`}>
                   <Button
                     id={`btn-barcodes-${sku.id}`}
@@ -310,7 +308,7 @@ export default function SkusPage() {
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancelar</AlertDialogCancel>
                           <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
+                            variant="destructive"
                             onClick={() => deleteMutation.mutate(sku.id)}
                           >
                             Excluir

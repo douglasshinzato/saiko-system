@@ -323,7 +323,7 @@ export default function BarcodesPage() {
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
                             <AlertDialogAction
-                              className="bg-destructive hover:bg-destructive/90"
+                              variant="destructive"
                               onClick={() => deleteMutation.mutate(b.id)}
                             >
                               Remover

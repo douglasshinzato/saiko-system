@@ -38,7 +38,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // Da fonte, só o alfabeto latino
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}', '**/inter-latin-wght-*.woff2'],
       },
     }),
   ],

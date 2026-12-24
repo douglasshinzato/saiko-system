@@ -42,7 +42,7 @@ export default function CalculatorPage() {
       </div>
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <LabelPriceRows debit={debit} />
         </CardContent>
       </Card>

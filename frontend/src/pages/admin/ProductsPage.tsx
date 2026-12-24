@@ -131,8 +131,8 @@ export default function ProductsPage() {
               ))}
             {products?.map((product) => (
               <TableRow key={product.id}>
-                <TableCell className="font-medium">{product.brand}</TableCell>
-                <TableCell>{product.name}</TableCell>
+                <TableCell className="font-medium whitespace-normal">{product.brand}</TableCell>
+                <TableCell className="whitespace-normal">{product.name}</TableCell>
                 <TableCell className="hidden sm:table-cell">
                   <Badge variant="outline">{product.category}</Badge>
                 </TableCell>
@@ -188,7 +188,7 @@ export default function ProductsPage() {
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancelar</AlertDialogCancel>
                               <AlertDialogAction
-                                className="bg-destructive hover:bg-destructive/90"
+                                variant="destructive"
                                 onClick={() => deleteMutation.mutate(product.id)}
                               >
                                 Excluir

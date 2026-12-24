@@ -144,7 +144,12 @@ function UserForm({
               onValueChange={field.onChange}
               disabled={isSelf || user?.isInitial}
             >
-              <SelectTrigger id="user-role" ref={field.ref} onBlur={field.onBlur}>
+              <SelectTrigger
+                id="user-role"
+                className="w-full"
+                ref={field.ref}
+                onBlur={field.onBlur}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -306,7 +311,7 @@ export default function UsersPage() {
               const isSelf = user.id === currentUser?.id
               return (
                 <TableRow key={user.id}>
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     <div className="font-medium">
                       {user.name}
                       {isSelf && <span className="font-normal text-muted-foreground"> (você)</span>}
@@ -376,7 +381,7 @@ export default function UsersPage() {
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                   <AlertDialogAction
-                                    className="bg-destructive hover:bg-destructive/90"
+                                    variant="destructive"
                                     onClick={() => deleteMutation.mutate(user.id)}
                                   >
                                     Excluir

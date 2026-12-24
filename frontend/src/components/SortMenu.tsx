@@ -27,7 +27,7 @@ export function SortMenu<T extends string>({
             <ArrowUpDown className="h-4 w-4" /> Ordenar: {labels[value]}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-auto">
           <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
             {Object.entries<string>(labels).map(([option, label]) => (
               <DropdownMenuRadioItem key={option} value={option}>

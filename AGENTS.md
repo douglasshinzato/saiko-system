@@ -80,6 +80,7 @@ Hierarquia principal: `Product → Sku → Barcode`.
 
 ### Interface e Tema (`shadcn/ui`)
 - Instalar componentes via CLI oficial (`npx shadcn@latest add <componente>`) em vez de recriar primitivos de UI do zero.
+- Tema: preset `b6FSkiOK8` do shadcn (estilo Vega, zinc com amarelo), com uma diferença: `--primary-foreground` é preto. Reaplicar o preset traz o marrom original de volta. Não usar `text-primary` em textos: o amarelo não se lê sobre fundo branco.
 - Reutilizar componentes existentes antes de criar variantes novas.
 - Manter suporte completo aos temas **Light**, **Dark** e **System** (`next-themes`), utilizando apenas tokens semânticos do design system (`bg-background`, `text-foreground`, `text-muted-foreground`, etc.) — evitar cores hardcoded.
 

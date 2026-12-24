@@ -19,7 +19,7 @@ export function ThemeToggle() {
           <Moon className="absolute h-4 w-4 scale-0 dark:scale-100 transition-transform duration-200" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-auto">
         <DropdownMenuItem onClick={() => setTheme('light')}>
           <Sun className="mr-2 h-4 w-4" /> Claro
         </DropdownMenuItem>
