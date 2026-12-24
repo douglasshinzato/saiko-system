@@ -41,7 +41,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* ── Tema Claro (zinc, amarelo) ─────────────────────────────────────────── */
+/* ── Tema Claro (zinc, amarelo do logo) ────────────────────────────────────── */
 @layer base {
   :root {
     --background: oklch(1 0 0);
@@ -50,7 +50,7 @@
     --card-foreground: oklch(0.141 0.005 285.823);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.141 0.005 285.823);
-    --primary: oklch(0.852 0.199 91.936);
+    --primary: oklch(0.9354 0.199 105.65); /* amarelo do logo (#fdf001) */
     --primary-foreground: oklch(0 0 0); /* preto: o marrom do preset ficava apagado */
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
@@ -78,7 +78,7 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.21 0.006 285.885);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.795 0.184 86.047);
+    --primary: oklch(0.9354 0.199 105.65); /* amarelo do logo (#fdf001) */
     --primary-foreground: oklch(0 0 0);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
