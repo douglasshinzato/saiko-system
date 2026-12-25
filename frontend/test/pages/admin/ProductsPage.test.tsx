@@ -78,6 +78,13 @@ describe('lista e busca', () => {
   })
 })
 
+it('o menu do produto leva à página dele', async () => {
+  openPage([chinu])
+  await clickButton('Ações de Chinu Sure')
+  const link = await screen.findByRole('menuitem', { name: 'Ver produto' })
+  expect(link.getAttribute('href')).toBe('/admin/products/p1/skus')
+})
+
 describe('paginação', () => {
   const carretel = product({ id: 'p3', name: 'Carretel' })
 
