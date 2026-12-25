@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
+/* As classes `dark:` seguem o tema escolhido no app; sem isto, seguiriam o do sistema operacional */
+@custom-variant dark (&:is(.dark *));
+
 /* ── Mapeia as CSS vars shadcn para as utilities do Tailwind v4 ─────────── */
 @theme inline {
   --color-background: var(--background);
