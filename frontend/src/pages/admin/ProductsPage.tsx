@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { Package, Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
@@ -150,6 +150,11 @@ export default function ProductsPage() {
                   <TableCell>
                     <div className="flex justify-end">
                       <RowMenu label={`Ações de ${product.name}`}>
+                        <DropdownMenuItem asChild>
+                          <Link to={`/admin/products/${product.id}/skus`}>
+                            <Package /> Ver produto
+                          </Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setEditing(product)}>
                           <Pencil /> Editar
                         </DropdownMenuItem>
