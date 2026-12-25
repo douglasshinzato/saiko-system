@@ -1,12 +1,17 @@
 import type { LabelOrderStatus } from '@/types/api'
-import { Badge, type BadgeProps } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
 
-const STATUS: Record<LabelOrderStatus, { label: string; variant: BadgeProps['variant'] }> = {
-  PENDING: { label: 'Pendente', variant: 'secondary' },
-  COMPLETED: { label: 'Concluído', variant: 'outline' },
-  CANCELLED: { label: 'Cancelado', variant: 'outline' },
+const STATUS: Record<LabelOrderStatus, { label: string; className: string }> = {
+  PENDING: { label: 'Pendente', className: 'bg-warning text-warning-foreground' },
+  COMPLETED: { label: 'Concluído', className: 'bg-success text-success-foreground' },
+  CANCELLED: { label: 'Cancelado', className: 'bg-danger text-danger-foreground' },
 }
 
 export function LabelOrderStatusBadge({ status }: { status: LabelOrderStatus }) {
-  return <Badge variant={STATUS[status].variant}>{STATUS[status].label}</Badge>
+  const { label, className } = STATUS[status]
+  return (
+    <Badge variant="outline" className={`border-transparent ${className}`}>
+      {label}
+    </Badge>
+  )
 }
