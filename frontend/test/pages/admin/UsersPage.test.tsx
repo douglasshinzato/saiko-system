@@ -6,7 +6,7 @@ import UsersPage from '@/pages/admin/UsersPage'
 import type { User } from '@/types/api'
 import { json, mockApi } from '../../helpers/api'
 import { admin, employee, saveSession } from '../../helpers/auth'
-import { clickButton, fill, renderPage } from '../../helpers/page'
+import { chooseAction, clickButton, fill, renderPage } from '../../helpers/page'
 
 const toastError = vi.spyOn(toast, 'error')
 beforeEach(() => toastError.mockClear())
@@ -22,6 +22,13 @@ async function openPage(users: User[], handlers: Parameters<typeof mockApi>[0] =
   await screen.findByText('(você)')
 }
 
+async function actionsOf(name: string) {
+  await clickButton(`Ações de ${name}`)
+  const actions = screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())
+  await userEvent.keyboard('{Escape}')
+  return actions
+}
+
 async function chooseRole(name: string) {
   await userEvent.click(screen.getByRole('combobox', { name: 'Papel' }))
   await userEvent.click(await screen.findByRole('option', { name }))
@@ -30,14 +37,13 @@ async function chooseRole(name: string) {
 describe('a própria conta', () => {
   it('não oferece excluir nem redefinir senha', async () => {
     await openPage([conceicao, joao])
-    expect(screen.queryByRole('button', { name: 'Excluir Conceição' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Redefinir senha de Conceição' })).toBeNull()
-    screen.getByRole('button', { name: 'Excluir João' })
+    expect(await actionsOf('Conceição')).toEqual(['Editar'])
+    expect(await actionsOf('João')).toEqual(['Editar', 'Redefinir senha', 'Excluir'])
   })
 
   it('não deixa mudar o próprio papel', async () => {
     await openPage([conceicao])
-    await clickButton('Editar Conceição')
+    await chooseAction('Conceição', 'Editar')
     expect(screen.getByRole<HTMLButtonElement>('combobox', { name: 'Papel' }).disabled).toBe(true)
   })
 })
@@ -116,7 +122,7 @@ describe('outras contas', () => {
       return json(users[1])
     })
     await openPage(users, { 'PUT /users/u2': update })
-    await clickButton('Editar João')
+    await chooseAction('João', 'Editar')
     expect(screen.queryByLabelText(/Senha/)).toBeNull()
     await fill('Nome', 'João Silva')
     await chooseRole('Administrador')
@@ -132,7 +138,7 @@ describe('outras contas', () => {
   it('redefine a senha enviando só a senha', async () => {
     const update = vi.fn(() => json(joao))
     await openPage([conceicao, joao], { 'PUT /users/u2': update })
-    await clickButton('Redefinir senha de João')
+    await chooseAction('João', 'Redefinir senha')
     await fill('Nova senha', '12345')
     await clickButton('Redefinir senha')
     await screen.findByText('Use ao menos 6 caracteres')
@@ -152,7 +158,7 @@ describe('outras contas', () => {
         return new Response(null, { status: 204 })
       },
     })
-    await clickButton('Excluir João')
+    await chooseAction('João', 'Excluir')
     await clickButton('Excluir')
     await waitFor(() => expect(screen.queryByText('João')).toBeNull())
   })
@@ -161,10 +167,9 @@ describe('outras contas', () => {
 it('a conta inicial não pode ser rebaixada nem excluída por outro admin', async () => {
   await openPage([conceicao, { ...joao, role: 'ADMIN', isInitial: true }])
   screen.getByText('joao · conta inicial')
-  screen.getByRole('button', { name: 'Redefinir senha de João' })
-  expect(screen.queryByRole('button', { name: 'Excluir João' })).toBeNull()
+  expect(await actionsOf('João')).toEqual(['Editar', 'Redefinir senha'])
 
-  await clickButton('Editar João')
+  await chooseAction('João', 'Editar')
   screen.getByText('A conta inicial é sempre administradora.')
   expect(screen.getByRole<HTMLButtonElement>('combobox').disabled).toBe(true)
 })

@@ -7,7 +7,7 @@ import type { Product } from '@/types/api'
 import { json, mockApi } from '../../helpers/api'
 import { admin, employee, saveSession } from '../../helpers/auth'
 import { product } from '../../helpers/catalog'
-import { clickButton, fill, renderPage } from '../../helpers/page'
+import { chooseAction, clickButton, fill, renderPage } from '../../helpers/page'
 
 const toastError = vi.spyOn(toast, 'error')
 beforeEach(() => toastError.mockClear())
@@ -131,7 +131,7 @@ describe('paginação', () => {
       admin,
       '/admin/products?page=2',
     )
-    await clickButton('Excluir Carretel')
+    await chooseAction('Carretel', 'Excluir')
     await clickButton('Excluir')
     await screen.findByText('Chinu Sure')
   })
@@ -244,7 +244,7 @@ describe('cadastro e edição', () => {
       return json(products[0])
     })
     openPage(products, { 'PUT /products/p1': update })
-    await clickButton('Editar Chinu Sure')
+    await chooseAction('Chinu Sure', 'Editar')
     await fill('Nome', 'Chinu Kai')
     await clickButton('Salvar')
 
@@ -260,7 +260,7 @@ describe('cadastro e edição', () => {
     openPage([chinu], {
       'PUT /products/p1': () => json({ message: 'Produto não encontrado.' }, 404),
     })
-    await clickButton('Editar Chinu Sure')
+    await chooseAction('Chinu Sure', 'Editar')
     await fill('Nome', 'Chinu Kai')
     await clickButton('Salvar')
 
@@ -282,7 +282,7 @@ describe('exclusão', () => {
         return new Response(null, { status: 204 })
       },
     })
-    await clickButton('Excluir Chinu Sure')
+    await chooseAction('Chinu Sure', 'Excluir')
     expect(screen.getByRole('alertdialog').textContent).toContain(
       'todos os seus SKUs e códigos de barras',
     )
@@ -295,7 +295,7 @@ describe('exclusão', () => {
   it('cancelar não exclui', async () => {
     const remove = vi.fn(() => new Response(null, { status: 204 }))
     openPage([chinu], { 'DELETE /products/p1': remove })
-    await clickButton('Excluir Chinu Sure')
+    await chooseAction('Chinu Sure', 'Excluir')
     await clickButton('Cancelar')
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(remove).not.toHaveBeenCalled()
@@ -308,5 +308,5 @@ it('colaborador consulta e busca, sem criar, editar ou excluir', async () => {
   await search('laguna')
   await waitFor(() => expect(screen.queryByText('Chinu Sure')).toBeNull())
   expect(screen.getByRole('link').getAttribute('href')).toBe('/admin/products/p2/skus')
-  expect(screen.getAllByRole('button').map((button) => button.title)).toEqual(['SKUs'])
+  expect(screen.queryByRole('button')).toBeNull()
 })

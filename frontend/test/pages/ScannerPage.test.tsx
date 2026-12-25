@@ -48,8 +48,7 @@ describe('busca digitada', () => {
     await typeCode(' 789 ')
     await screen.findByText('Chinu Sure #7')
     screen.getByText('SKU: CS-7')
-    screen.getByText('Marca: Shimano')
-    screen.getByText('Anzol')
+    screen.getByText('Shimano, Anzol')
     screen.getByText(/R\$\s29,90/)
     expect(screen.getByRole('link', { name: 'Ver produto' }).getAttribute('href')).toBe(
       '/admin/products/p1/skus',

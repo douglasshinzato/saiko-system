@@ -7,7 +7,7 @@ import type { Sku } from '@/types/api'
 import { json, mockApi } from '../../helpers/api'
 import { admin, employee, saveSession } from '../../helpers/auth'
 import { barcode, product, sku } from '../../helpers/catalog'
-import { clickButton, fill, renderPage } from '../../helpers/page'
+import { chooseAction, clickButton, fill, renderPage } from '../../helpers/page'
 
 const toastError = vi.spyOn(toast, 'error')
 beforeEach(() => toastError.mockClear())
@@ -37,16 +37,15 @@ async function fillSku(price: string) {
   await clickButton('Salvar')
 }
 
-const names = () => screen.getAllByText(/^Chinu Sure #/).map((el) => el.textContent)
+const names = () => screen.getAllByRole('link', { name: /^#/ }).map((el) => el.textContent)
 
 describe('lista', () => {
   it('mostra nome, código, preço e quantidade de códigos de barras', async () => {
     openPage([seven, eleven])
-    await screen.findByText('Chinu Sure #7')
-    screen.getByText('CS-7')
-    screen.getByText(/R\$\s29,90/)
-    screen.getByText('1 código')
-    screen.getByText('0 códigos')
+    await screen.findByRole('link', { name: '#7' })
+    const rows = screen.getAllByRole('row').map((row) => row.textContent)
+    expect(rows[1]).toMatch(/CS-7.*1R\$\s29,90/)
+    expect(rows[2]).toMatch(/CS-11.*0R\$\s19,50/)
   })
 
   it('avisa quando não há SKUs', async () => {
@@ -56,13 +55,13 @@ describe('lista', () => {
 
   it('ordena pelo critério escolhido e lembra a escolha', async () => {
     openPage([eleven, seven])
-    await screen.findByText('Chinu Sure #7')
-    expect(names()).toEqual(['Chinu Sure #7', 'Chinu Sure #11'])
+    await screen.findByRole('link', { name: '#7' })
+    expect(names()).toEqual(['#7', '#11'])
 
     await clickButton(/Ordenar/)
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Menor preço' }))
 
-    expect(names()).toEqual(['Chinu Sure #11', 'Chinu Sure #7'])
+    expect(names()).toEqual(['#11', '#7'])
     expect(localStorage.getItem('saiko-sku-sort')).toBe('priceAsc')
   })
 })
@@ -81,7 +80,7 @@ describe('cadastro e edição', () => {
     })
     openPage(skus, { 'POST /skus/product/p1': create })
     await fillSku(text)
-    await screen.findByText('Chinu Sure #11')
+    await screen.findByRole('link', { name: '#11' })
     expect(create).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-11', description: '#11', price })
   })
 
@@ -110,7 +109,7 @@ describe('cadastro e edição', () => {
   it('na edição, o código é obrigatório', async () => {
     const update = vi.fn(() => json(seven))
     openPage([seven], { 'PUT /skus/s1': update })
-    await clickButton('Editar CS-7')
+    await chooseAction('CS-7', 'Editar')
     await fill('Código SKU', '  ')
     await clickButton('Salvar')
     await screen.findByText('Obrigatório')
@@ -124,7 +123,7 @@ describe('cadastro e edição', () => {
       return json(skus[0])
     })
     openPage(skus, { 'PUT /skus/s1': update })
-    await clickButton('Editar CS-7')
+    await chooseAction('CS-7', 'Editar')
     expect(screen.getByLabelText<HTMLInputElement>('Preço (R$)').value).toBe('29,9')
     await fill('Preço (R$)', '35')
     await clickButton('Salvar')
@@ -200,7 +199,7 @@ describe('código automático', () => {
   it('não mexe no código ao editar um SKU', async () => {
     const { suggest } = await openForm()
     await userEvent.keyboard('{Escape}')
-    await clickButton('Editar CS-7')
+    await chooseAction('CS-7', 'Editar')
     await fill('Descrição', '#8')
     await new Promise((resolve) => setTimeout(resolve, 500))
     expect(code()).toBe('CS-7')
@@ -217,17 +216,17 @@ describe('exclusão', () => {
   it('exclui um de vários SKUs e continua na tela', async () => {
     const skus = [seven, eleven]
     openPage(skus, { 'DELETE /skus/s1': removeFrom(skus) })
-    await clickButton('Excluir CS-7')
+    await chooseAction('CS-7', 'Excluir')
     expect(screen.getByRole('alertdialog').textContent).not.toContain('produto pai')
     await clickButton('Excluir')
-    await waitFor(() => expect(screen.queryByText('Chinu Sure #7')).toBeNull())
-    screen.getByText('Chinu Sure #11')
+    await waitFor(() => expect(screen.queryByRole('link', { name: '#7' })).toBeNull())
+    screen.getByRole('link', { name: '#11' })
   })
 
   it('ao excluir o último, avisa que o produto também sai e volta para a lista de produtos', async () => {
     const skus = [seven]
     openPage(skus, { 'DELETE /skus/s1': removeFrom(skus) })
-    await clickButton('Excluir CS-7')
+    await chooseAction('CS-7', 'Excluir')
     expect(screen.getByRole('alertdialog').textContent).toContain(
       'o produto pai também será excluído',
     )
@@ -237,10 +236,10 @@ describe('exclusão', () => {
 
   it('se a exclusão do último falhar, continua na tela', async () => {
     openPage([seven], { 'DELETE /skus/s1': () => json({ message: 'Erro interno' }, 500) })
-    await clickButton('Excluir CS-7')
+    await chooseAction('CS-7', 'Excluir')
     await clickButton('Excluir')
     await waitFor(() => expect(toastError).toHaveBeenCalledExactlyOnceWith('Erro interno'))
-    screen.getByText('Chinu Sure #7')
+    screen.getByRole('link', { name: '#7' })
   })
 })
 
@@ -258,7 +257,7 @@ describe('histórico de preço', () => {
           },
         ]),
     })
-    await clickButton('Histórico de preço de CS-7')
+    await chooseAction('CS-7', 'Histórico de preço')
     await screen.findByText(/R\$\s25,00/)
     screen.getByText(/15\/01\/2026.*Conceição/)
     screen.getByText(/Chinu Sure #7 · preço atual R\$\s29,90/)
@@ -266,7 +265,7 @@ describe('histórico de preço', () => {
 
   it('avisa quando o preço nunca mudou', async () => {
     openPage([seven], { 'GET /skus/s1/price-history': () => json([]) })
-    await clickButton('Histórico de preço de CS-7')
+    await chooseAction('CS-7', 'Histórico de preço')
     await screen.findByText('Nenhuma mudança de preço registrada.')
   })
 })
@@ -282,7 +281,7 @@ it('edita o produto sem sair da página', async () => {
   await fill('Nome', 'Chinu Kai')
   await clickButton('Salvar')
 
-  await screen.findByText('Chinu Kai #7')
+  await screen.findByRole('heading', { name: 'Chinu Kai' })
   expect(update).toHaveBeenCalledExactlyOnceWith({
     brand: 'Shimano',
     name: 'Chinu Kai',
@@ -295,6 +294,8 @@ it('colaborador vê preços e ordena, sem criar, editar ou excluir', async () =>
   openPage([seven], {}, employee)
   await screen.findByText(/R\$\s29,90/)
   screen.getByRole('button', { name: /Ordenar/ })
-  screen.getByRole('link', { name: 'Códigos' })
-  expect(screen.queryByRole('button', { name: /Novo|Editar|Excluir|Histórico/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Novo|Editar/ })).toBeNull()
+  await clickButton('Ações de CS-7')
+  const actions = screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())
+  expect(actions).toEqual(['Pedir etiqueta', 'Códigos de barras'])
 })

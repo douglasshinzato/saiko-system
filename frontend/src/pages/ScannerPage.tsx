@@ -9,7 +9,6 @@ import { OrderLabelButton } from '@/components/labels/OrderLabelButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -143,24 +142,12 @@ export default function ScannerPage() {
           {result && (
             <Card className="bg-card/50 p-5 space-y-4 shadow-md border-primary/30">
               <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {result.sku.product.category && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider"
-                    >
-                      {result.sku.product.category}
-                    </Badge>
-                  )}
-                  {result.sku.product.brand && (
-                    <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
-                      Marca: {result.sku.product.brand}
-                    </Badge>
-                  )}
-                </div>
-                <CardTitle className="text-xl font-bold mt-2 leading-tight">
+                <CardTitle className="text-xl font-bold leading-tight">
                   {formatSkuName(result.sku.product.name, result.sku.description)}
                 </CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {result.sku.product.brand}, {result.sku.product.category}
+                </p>
                 {result.sku.sku && (
                   <p className="text-xs text-muted-foreground font-medium mt-1">
                     SKU: {result.sku.sku}

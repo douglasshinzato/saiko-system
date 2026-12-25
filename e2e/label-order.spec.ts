@@ -48,13 +48,13 @@ test('do cadastro do produto ao pedido de etiqueta concluído', async ({ browser
     await admin.getByLabel('Nome da nova categoria').fill('Anzol')
     await button(admin, 'Salvar').click()
 
-    await admin.getByRole('link', { name: `SKUs de ${product}` }).click()
+    await admin.getByRole('link', { name: product }).click()
     await button(admin, 'Novo SKU').click()
     await admin.getByLabel('Descrição').fill('#7')
     await admin.getByLabel('Preço (R$)').fill('100,00')
     await button(admin, 'Salvar').click()
 
-    await admin.getByRole('link', { name: /Códigos/ }).click()
+    await admin.getByRole('link', { name: '#7' }).click()
     await button(admin, 'Novo Código').click()
     await admin.getByRole('textbox', { name: 'Código de Barras' }).fill(id)
     await button(admin, 'Adicionar').click()
@@ -79,7 +79,7 @@ test('do cadastro do produto ao pedido de etiqueta concluído', async ({ browser
 
   await test.step('o administrador conclui o pedido', async () => {
     await admin.goto(`/label-orders?search=${id}`)
-    await expect(admin.getByRole('heading', { name: skuName })).toBeVisible()
+    await expect(admin.getByRole('row', { name: skuName })).toBeVisible()
     await button(admin, 'Concluir').click()
     await expect(admin.getByRole('dialog').getByText('R$ 150,00')).toBeVisible() // 120 em 6x
     await button(admin, 'Marcar como concluído').click()

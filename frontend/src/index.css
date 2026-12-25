@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
+/* As classes `dark:` seguem o tema escolhido no app; sem isto, seguiriam o do sistema operacional */
+@custom-variant dark (&:is(.dark *));
+
 /* ── Mapeia as CSS vars shadcn para as utilities do Tailwind v4 ─────────── */
 @theme inline {
   --color-background: var(--background);
@@ -18,6 +21,12 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -51,6 +60,13 @@
     --accent: oklch(0.967 0.001 286.375);
     --accent-foreground: oklch(0.21 0.006 285.885);
     --destructive: oklch(0.577 0.245 27.325);
+    /* Fundos suaves dos selos de status */
+    --success: oklch(0.95 0.05 155);
+    --success-foreground: oklch(0.43 0.11 153);
+    --warning: oklch(0.95 0.075 95);
+    --warning-foreground: oklch(0.46 0.1 75);
+    --danger: oklch(0.945 0.03 20);
+    --danger-foreground: oklch(0.48 0.17 26);
     --border: oklch(0.92 0.004 286.32);
     --input: oklch(0.92 0.004 286.32);
     --ring: oklch(0.141 0.005 285.823);
@@ -79,6 +95,13 @@
     --accent: oklch(0.274 0.006 286.033);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
+    /* Fundos suaves dos selos de status */
+    --success: oklch(0.3 0.05 155);
+    --success-foreground: oklch(0.86 0.12 153);
+    --warning: oklch(0.32 0.055 85);
+    --warning-foreground: oklch(0.88 0.12 92);
+    --danger: oklch(0.31 0.07 22);
+    --danger-foreground: oklch(0.84 0.09 20);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.552 0.016 285.938);

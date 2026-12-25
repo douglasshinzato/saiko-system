@@ -1,21 +1,24 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, History } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { api } from '@/lib/api'
 import { formatDateTime, formatPrice, type PriceChange, type Sku } from '@/types/api'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 
-export function PriceHistoryDialog({ sku, name }: { sku: Sku; name: string }) {
-  const [open, setOpen] = useState(false)
+interface PriceHistoryDialogProps {
+  sku: Sku
+  name: string
+  onClose: () => void
+}
+
+// Aberta enquanto estiver montada
+export function PriceHistoryDialog({ sku, name, onClose }: PriceHistoryDialogProps) {
   const {
     data: changes,
     isLoading,
@@ -23,23 +26,11 @@ export function PriceHistoryDialog({ sku, name }: { sku: Sku; name: string }) {
   } = useQuery<PriceChange[]>({
     queryKey: ['price-history', sku.id],
     queryFn: () => api.get<PriceChange[]>(`/skus/${sku.id}/price-history`),
-    enabled: open,
     staleTime: 0, // outro admin pode ter mudado o preço
   })
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          id={`btn-price-history-${sku.id}`}
-          variant="ghost"
-          size="icon"
-          title="Histórico de preço"
-          aria-label={`Histórico de preço de ${sku.sku}`}
-        >
-          <History className="h-4 w-4" />
-        </Button>
-      </DialogTrigger>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Histórico de preço</DialogTitle>

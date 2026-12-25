@@ -5,11 +5,14 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePagedList } from '@/hooks/usePagedList'
 import type { LabelOrder, LabelOrderInput, LabelOrderList } from '@/types/api'
 import { CompleteOrderDialog } from '@/components/labels/CompleteOrderDialog'
 import { LabelOrderCard } from '@/components/labels/LabelOrderCard'
+import { LabelOrderTable } from '@/components/labels/LabelOrderTable'
 import { LabelOrderForm } from '@/components/labels/LabelOrderForm'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -43,7 +46,9 @@ type OpenForm = { mode: 'create' } | { mode: 'edit' | 'redo'; order: LabelOrder 
 export default function LabelOrdersPage() {
   const queryClient = useQueryClient()
   const { user, isAdmin } = useAuth()
+  const isWide = useMediaQuery('(min-width: 64rem)') // o lg do Tailwind
   const [form, setForm] = useState<OpenForm | null>(null)
+  const [cancelling, setCancelling] = useState<LabelOrder | null>(null)
   const [completing, setCompleting] = useState<LabelOrder | null>(null)
 
   // O administrador começa pelo que falta imprimir; o colaborador, por todos os seus pedidos
@@ -148,18 +153,30 @@ export default function LabelOrdersPage() {
             {search || status !== 'ALL' ? 'Nenhum pedido encontrado.' : 'Nenhum pedido ainda.'}
           </p>
         )}
-        {data?.orders.map((order) => (
-          <LabelOrderCard
-            key={order.id}
-            order={order}
-            isOwner={order.userId === user?.id}
+        {isWide && !!data?.orders.length && (
+          <LabelOrderTable
+            orders={data.orders}
+            userId={user?.id}
             isAdmin={isAdmin}
-            onComplete={() => setCompleting(order)}
-            onEdit={() => setForm({ mode: 'edit', order })}
-            onRedo={() => setForm({ mode: 'redo', order })}
-            onCancel={() => cancelMutation.mutate(order.id)}
+            onComplete={setCompleting}
+            onEdit={(order) => setForm({ mode: 'edit', order })}
+            onRedo={(order) => setForm({ mode: 'redo', order })}
+            onCancel={setCancelling}
           />
-        ))}
+        )}
+        {!isWide &&
+          data?.orders.map((order) => (
+            <LabelOrderCard
+              key={order.id}
+              order={order}
+              isOwner={order.userId === user?.id}
+              isAdmin={isAdmin}
+              onComplete={() => setCompleting(order)}
+              onEdit={() => setForm({ mode: 'edit', order })}
+              onRedo={() => setForm({ mode: 'redo', order })}
+              onCancel={() => setCancelling(order)}
+            />
+          ))}
       </div>
 
       {data && (
@@ -186,6 +203,19 @@ export default function LabelOrdersPage() {
             />
           </DialogContent>
         </Dialog>
+      )}
+
+      {cancelling && (
+        <ConfirmDialog
+          title="Cancelar pedido?"
+          confirmLabel="Cancelar pedido"
+          cancelLabel="Voltar"
+          onConfirm={() => cancelMutation.mutate(cancelling.id)}
+          onClose={() => setCancelling(null)}
+        >
+          O pedido de <strong>{cancelling.productName}</strong> não será impresso. Ele fica na lista
+          de cancelados por 30 dias.
+        </ConfirmDialog>
       )}
 
       {completing && (
