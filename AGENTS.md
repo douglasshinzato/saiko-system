@@ -82,6 +82,7 @@ Hierarquia principal: `Product → Sku → Barcode`.
 - Instalar componentes via CLI oficial (`npx shadcn@latest add <componente>`) em vez de recriar primitivos de UI do zero.
 - Reutilizar componentes existentes antes de criar variantes novas.
 - Manter suporte completo aos temas **Light**, **Dark** e **System** (`next-themes`), utilizando apenas tokens semânticos do design system (`bg-background`, `text-foreground`, `text-muted-foreground`, etc.) — evitar cores hardcoded.
+- **Densidade:** listas em tabelas compactas (linhas de cerca de 45 px no PC), com as ações secundárias no menu "…" (`components/RowMenu.tsx`). No celular, os dados secundários vão para baixo do nome, sem rolagem lateral. Nenhum texto menor que 12 px.
 
 ### Qualidade e Manutenibilidade
 - **Simplicidade:** implementar apenas o necessário para o escopo da tarefa; evitar abstrações especulativas.

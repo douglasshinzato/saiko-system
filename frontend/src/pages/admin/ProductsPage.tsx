@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2, Tag } from 'lucide-react'
+import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
@@ -9,8 +9,11 @@ import { usePagedList } from '@/hooks/usePagedList'
 import type { Product, ProductList } from '@/types/api'
 import { EditProductDialog } from '@/components/products/EditProductDialog'
 import { ProductForm, type ProductFormData } from '@/components/products/ProductForm'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Pagination } from '@/components/Pagination'
+import { RowMenu } from '@/components/RowMenu'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   Table,
@@ -28,23 +31,13 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Badge } from '@/components/ui/badge'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 
 export default function ProductsPage() {
   const queryClient = useQueryClient()
   const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<Product | null>(null)
+  const [deleting, setDeleting] = useState<Product | null>(null)
 
   const list = usePagedList<ProductList>('products')
   const { data, isLoading, page, search } = list
@@ -112,94 +105,64 @@ export default function ProductsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Marca</TableHead>
-              <TableHead>Nome</TableHead>
+              <TableHead>Produto</TableHead>
+              <TableHead className="hidden sm:table-cell">Marca</TableHead>
               <TableHead className="hidden sm:table-cell">Categoria</TableHead>
-              <TableHead className="text-right">{isAdmin ? 'Ações' : 'SKUs'}</TableHead>
+              {isAdmin && (
+                <TableHead>
+                  <span className="sr-only">Ações</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading &&
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 4 }).map((_, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                  ))}
+                  <TableCell>
+                    <Skeleton className="h-8 w-40" />
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  {isAdmin && <TableCell />}
                 </TableRow>
               ))}
             {products?.map((product) => (
               <TableRow key={product.id}>
-                <TableCell className="font-medium">{product.brand}</TableCell>
-                <TableCell>{product.name}</TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  <Badge variant="outline">{product.category}</Badge>
-                </TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Link to={`/admin/products/${product.id}/skus`}>
-                      <Button
-                        id={`btn-skus-${product.id}`}
-                        variant="ghost"
-                        size="icon"
-                        title="SKUs"
-                        aria-label={`SKUs de ${product.name}`}
-                      >
-                        <Tag className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                    {isAdmin && (
-                      <>
-                        <EditProductDialog product={product}>
-                          <Button
-                            id={`btn-edit-${product.id}`}
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Editar ${product.name}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        </EditProductDialog>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              id={`btn-delete-${product.id}`}
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Excluir ${product.name}`}
-                              className="text-destructive hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Excluir produto?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Isso excluirá{' '}
-                                <strong>
-                                  {product.brand} {product.name}
-                                </strong>{' '}
-                                e todos os seus SKUs e códigos de barras. Esta ação não pode ser
-                                desfeita.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction
-                                className="bg-destructive hover:bg-destructive/90"
-                                onClick={() => deleteMutation.mutate(product.id)}
-                              >
-                                Excluir
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </>
-                    )}
-                  </div>
+                  <Link
+                    to={`/admin/products/${product.id}/skus`}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    {product.name}
+                  </Link>
+                  <p className="text-xs text-muted-foreground sm:hidden">{product.brand}</p>
                 </TableCell>
+                <TableCell className="hidden sm:table-cell">{product.brand}</TableCell>
+                <TableCell className="hidden text-muted-foreground sm:table-cell">
+                  {product.category}
+                </TableCell>
+                {isAdmin && (
+                  <TableCell>
+                    <div className="flex justify-end">
+                      <RowMenu label={`Ações de ${product.name}`}>
+                        <DropdownMenuItem onSelect={() => setEditing(product)}>
+                          <Pencil /> Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onSelect={() => setDeleting(product)}
+                        >
+                          <Trash2 /> Excluir
+                        </DropdownMenuItem>
+                      </RowMenu>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
             {products?.length === 0 && !search && (
@@ -227,6 +190,23 @@ export default function ProductsPage() {
           summary={`${data.total} produtos`}
           onChange={list.changePage}
         />
+      )}
+
+      {editing && <EditProductDialog product={editing} onClose={() => setEditing(null)} />}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Excluir produto?"
+          confirmLabel="Excluir"
+          onConfirm={() => deleteMutation.mutate(deleting.id)}
+          onClose={() => setDeleting(null)}
+        >
+          Isso excluirá{' '}
+          <strong>
+            {deleting.brand} {deleting.name}
+          </strong>{' '}
+          e todos os seus SKUs e códigos de barras. Esta ação não pode ser desfeita.
+        </ConfirmDialog>
       )}
     </div>
   )

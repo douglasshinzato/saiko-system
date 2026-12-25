@@ -8,7 +8,10 @@ import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { api, ApiError } from '@/lib/api'
 import type { User } from '@/types/api'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { RowMenu } from '@/components/RowMenu'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -36,17 +39,6 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 
 const roleLabels: Record<User['role'], string> = {
   ADMIN: 'Administrador',
@@ -205,6 +197,7 @@ export default function UsersPage() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [editUser, setEditUser] = useState<User | null>(null)
+  const [deleting, setDeleting] = useState<User | null>(null)
   const [resetUser, setResetUser] = useState<User | null>(null)
 
   const { data: users, isLoading } = useQuery<User[]>({
@@ -283,7 +276,9 @@ export default function UsersPage() {
               <TableHead>Nome</TableHead>
               <TableHead className="hidden sm:table-cell">Papel</TableHead>
               <TableHead className="hidden sm:table-cell">Criado em</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead>
+                <span className="sr-only">Ações</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -328,65 +323,25 @@ export default function UsersPage() {
                     {new Date(user.createdAt).toLocaleDateString('pt-BR')}
                   </TableCell>
                   <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        id={`btn-edit-user-${user.id}`}
-                        variant="ghost"
-                        size="icon"
-                        title="Editar"
-                        aria-label={`Editar ${user.name}`}
-                        onClick={() => setEditUser(user)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      {!isSelf && (
-                        <>
-                          <Button
-                            id={`btn-reset-user-${user.id}`}
-                            variant="ghost"
-                            size="icon"
-                            title="Redefinir senha"
-                            aria-label={`Redefinir senha de ${user.name}`}
-                            onClick={() => setResetUser(user)}
+                    <div className="flex justify-end">
+                      <RowMenu label={`Ações de ${user.name}`}>
+                        <DropdownMenuItem onSelect={() => setEditUser(user)}>
+                          <Pencil /> Editar
+                        </DropdownMenuItem>
+                        {!isSelf && (
+                          <DropdownMenuItem onSelect={() => setResetUser(user)}>
+                            <KeyRound /> Redefinir senha
+                          </DropdownMenuItem>
+                        )}
+                        {!isSelf && !user.isInitial && (
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => setDeleting(user)}
                           >
-                            <KeyRound className="h-4 w-4" />
-                          </Button>
-                          {!user.isInitial && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  id={`btn-delete-user-${user.id}`}
-                                  variant="ghost"
-                                  size="icon"
-                                  title="Excluir"
-                                  aria-label={`Excluir ${user.name}`}
-                                  className="text-destructive hover:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    <strong>{user.name}</strong> perderá o acesso imediatamente.
-                                    Esta ação não pode ser desfeita.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    className="bg-destructive hover:bg-destructive/90"
-                                    onClick={() => deleteMutation.mutate(user.id)}
-                                  >
-                                    Excluir
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          )}
-                        </>
-                      )}
+                            <Trash2 /> Excluir
+                          </DropdownMenuItem>
+                        )}
+                      </RowMenu>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -423,6 +378,18 @@ export default function UsersPage() {
           <ResetPasswordForm onSubmit={resetMutation.mutate} isLoading={resetMutation.isPending} />
         </DialogContent>
       </Dialog>
+
+      {deleting && (
+        <ConfirmDialog
+          title="Excluir usuário?"
+          confirmLabel="Excluir"
+          onConfirm={() => deleteMutation.mutate(deleting.id)}
+          onClose={() => setDeleting(null)}
+        >
+          <strong>{deleting.name}</strong> perderá o acesso imediatamente. Esta ação não pode ser
+          desfeita.
+        </ConfirmDialog>
+      )}
     </div>
   )
 }

@@ -116,6 +116,61 @@ describe('ações disponíveis', () => {
   })
 })
 
+describe('em telas largas', () => {
+  beforeEach(() => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        Object.assign(new EventTarget(), { matches: true, media: query }) as MediaQueryList,
+    )
+    return () => vi.mocked(window.matchMedia).mockRestore()
+  })
+
+  it('mostra os pedidos em tabela, com o preço anterior e o reajustado', async () => {
+    openPage(admin, [order({ newPrice: '120', notes: 'Na gaveta' })])
+    const row = await screen.findByRole('row', { name: /Chinu Sure #7/ })
+    expect(row.textContent).toMatch(/Azul.*Na gaveta.*R\$\s100,00R\$\s120,00.*João.*Pendente/)
+  })
+
+  it.each([
+    ['administrador, no pedido de outra pessoa', admin, order(), 'Concluir', ['Cancelar']],
+    [
+      'administrador, no próprio pedido',
+      admin,
+      order({ userId: admin.id }),
+      'Concluir',
+      ['Editar', 'Cancelar'],
+    ],
+    ['colaborador, no próprio pedido', employee, order(), null, ['Editar', 'Cancelar']],
+    [
+      'colaborador, em um pedido encerrado',
+      employee,
+      order({ status: 'COMPLETED' }),
+      'Refazer',
+      null,
+    ],
+  ])('ações: %s', async (_case, user, data, button, menu) => {
+    openPage(user, [data], {}, '/label-orders?status=ALL')
+    const row = within(await screen.findByRole('row', { name: /Chinu Sure #7/ }))
+    const buttons = row.getAllByRole('button').map((b) => b.textContent)
+    expect(buttons.filter(Boolean)).toEqual(button ? [button] : [])
+    expect(buttons.includes('')).toBe(!!menu) // o "…" só tem ícone
+    if (!menu) return
+    await clickButton('Ações do pedido de Chinu Sure #7')
+    const actions = screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())
+    expect(actions).toEqual(menu)
+  })
+
+  it('cancela pelo menu, depois da confirmação', async () => {
+    const cancel = vi.fn(() => json(order({ status: 'CANCELLED' })))
+    openPage(employee, [order()], { 'POST /label-orders/o1/cancel': cancel })
+    await clickButton('Ações do pedido de Chinu Sure #7')
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancelar' }))
+    expect(cancel).not.toHaveBeenCalled()
+    await clickButton('Cancelar pedido')
+    await waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+  })
+})
+
 describe('formulário', () => {
   it('envia um pedido novo', async () => {
     const create = vi.fn((_body: unknown) => json(order(), 201))

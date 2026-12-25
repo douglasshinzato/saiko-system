@@ -153,14 +153,14 @@ it('a contagem na tela de SKUs acompanha os códigos adicionados', async () => {
     },
     '/admin/products/p1/skus',
   )
-  await screen.findByText('0 códigos')
-  await userEvent.click(screen.getByRole('link', { name: 'Códigos' }))
+  await screen.findByRole('cell', { name: '0' })
+  await userEvent.click(screen.getByRole('link', { name: '#7' }))
   await clickButton('Novo Código')
   await fill('Código de Barras', '789')
   await clickButton('Adicionar')
   await screen.findByText('789')
   await userEvent.click(screen.getByRole('link'))
-  await screen.findByText('1 código')
+  await screen.findByRole('cell', { name: '1' })
 })
 
 it('colaborador vê os códigos, sem adicionar ou remover', async () => {

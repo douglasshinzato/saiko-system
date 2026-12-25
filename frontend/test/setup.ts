@@ -13,3 +13,6 @@ afterEach(() => cleanup())
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
+// Tela de celular, a menos que o teste mude
+window.matchMedia = (query) =>
+  Object.assign(new EventTarget(), { matches: false, media: query }) as MediaQueryList

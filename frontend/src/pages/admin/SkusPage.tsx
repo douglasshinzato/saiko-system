@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2, Barcode, ArrowLeft } from 'lucide-react'
+import { Plus, Pencil, Trash2, Barcode, ArrowLeft, History, Tags } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
 import { parsePrice } from '@/lib/price'
@@ -9,14 +9,15 @@ import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
 import { formatPrice, formatSkuName } from '@/types/api'
 import { SKU_SORT_LABELS, loadSkuSort, saveSkuSort, sortSkus, type SkuSort } from '@/lib/skuSort'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { RowMenu } from '@/components/RowMenu'
 import { SortMenu } from '@/components/SortMenu'
 import { EditProductDialog } from '@/components/products/EditProductDialog'
-import { OrderLabelButton } from '@/components/labels/OrderLabelButton'
+import { OrderLabelDialog } from '@/components/labels/OrderLabelButton'
 import { PriceHistoryDialog } from '@/components/skus/PriceHistoryDialog'
 import { SkuForm, type SkuFormData } from '@/components/skus/SkuForm'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import {
   Dialog,
   DialogContent,
@@ -24,18 +25,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export default function SkusPage() {
   const { productId } = useParams<{ productId: string }>()
@@ -43,7 +41,11 @@ export default function SkusPage() {
   const queryClient = useQueryClient()
   const { isAdmin } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
+  const [editProductOpen, setEditProductOpen] = useState(false)
   const [editSku, setEditSku] = useState<Sku | null>(null)
+  const [deleting, setDeleting] = useState<Sku | null>(null)
+  const [historySku, setHistorySku] = useState<Sku | null>(null)
+  const [labelSku, setLabelSku] = useState<Sku | null>(null)
   const [sort, setSort] = useState<SkuSort>(loadSkuSort)
 
   const { data: product, isLoading: loadingProduct } = useQuery<Product>({
@@ -58,9 +60,11 @@ export default function SkusPage() {
     staleTime: 0, // a equipe consulta preços aqui, então cada visita busca os atuais
   })
 
-  // Os cards exibem o nome do produto, então só aparecem quando os dois carregam
+  // As janelas dos SKUs exibem o nome do produto, então a lista espera os dois
   const isLoading = loadingProduct || loadingSkus
   const sortedSkus = isLoading || !skus ? [] : sortSkus(skus, sort)
+
+  const fullName = (sku: Sku) => formatSkuName(product?.name ?? '', sku.description)
 
   const handleSortChange = (value: SkuSort) => {
     setSort(value)
@@ -131,36 +135,22 @@ export default function SkusPage() {
               </div>
             ) : (
               <div>
-                <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                  {product?.category && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider"
-                    >
-                      {product?.category}
-                    </Badge>
-                  )}
-                  {product?.brand && (
-                    <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
-                      Marca: {product?.brand}
-                    </Badge>
-                  )}
-                </div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">{product?.name}</h1>
-                <p className="text-sm text-muted-foreground font-medium mt-0.5">
-                  SKUs e grupos de preço
-                </p>
+                {product && (
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {product.brand}, {product.category}
+                  </p>
+                )}
                 {isAdmin && product && (
-                  <EditProductDialog product={product}>
-                    <Button
-                      id="btn-edit-product"
-                      variant="outline"
-                      size="sm"
-                      className="mt-3 gap-2"
-                    >
-                      <Pencil className="h-4 w-4" /> Editar produto
-                    </Button>
-                  </EditProductDialog>
+                  <Button
+                    id="btn-edit-product"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 gap-2"
+                    onClick={() => setEditProductOpen(true)}
+                  >
+                    <Pencil className="h-4 w-4" /> Editar produto
+                  </Button>
                 )}
               </div>
             )}
@@ -196,139 +186,153 @@ export default function SkusPage() {
         />
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {isLoading &&
-          Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i}>
-              <CardHeader className="pb-2">
-                <Skeleton className="h-5 w-1/2" />
-                <Skeleton className="h-4 w-3/4" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-6 w-1/3 mb-4" />
-                <div className="flex justify-end gap-1">
-                  <Skeleton className="h-9 w-9" />
-                  <Skeleton className="h-9 w-9" />
-                  <Skeleton className="h-9 w-9" />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        {sortedSkus.map((sku) => (
-          <Card key={sku.id} className="flex flex-col">
-            <CardHeader className="pb-2">
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="text-base">
-                    {formatSkuName(product?.name ?? '', sku.description)}
-                  </CardTitle>
-                  <p className="font-mono text-sm text-muted-foreground mt-1">{sku.sku}</p>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 flex flex-col justify-end mt-2">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-lg font-bold text-primary">{formatPrice(sku.price)}</span>
-                <Badge variant="secondary" className="font-mono text-xs">
-                  {sku.barcodes?.length || 0} {sku.barcodes?.length === 1 ? 'código' : 'códigos'}
-                </Badge>
-              </div>
-              <div className="mb-2">
-                <OrderLabelButton skuId={sku.id} size="sm" />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Link to={`/admin/skus/${sku.id}/barcodes`}>
-                  <Button
-                    id={`btn-barcodes-${sku.id}`}
-                    variant="outline"
-                    size="sm"
-                    className="gap-2 w-full sm:w-auto"
-                    title="Códigos de barras"
-                  >
-                    <Barcode className="h-4 w-4" /> Códigos
-                  </Button>
-                </Link>
-                {isAdmin && (
-                  <>
-                    <PriceHistoryDialog
-                      sku={sku}
-                      name={formatSkuName(product?.name ?? '', sku.description)}
-                    />
-                    <Dialog
-                      open={editSku?.id === sku.id}
-                      onOpenChange={(o) => !o && setEditSku(null)}
+      {(isLoading || sortedSkus.length > 0) && (
+        <div className="rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Variação</TableHead>
+                <TableHead className="hidden sm:table-cell">SKU</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">Códigos de barras</TableHead>
+                <TableHead className="text-right">Preço</TableHead>
+                <TableHead>
+                  <span className="sr-only">Ações</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading &&
+                Array.from({ length: 3 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <Skeleton className="h-8 w-24" />
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell" />
+                    <TableCell>
+                      <Skeleton className="ml-auto h-4 w-20" />
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                ))}
+              {sortedSkus.map((sku) => (
+                <TableRow key={sku.id}>
+                  <TableCell>
+                    <Link
+                      to={`/admin/skus/${sku.id}/barcodes`}
+                      className="font-medium underline-offset-4 hover:underline"
                     >
-                      <DialogTrigger asChild>
-                        <Button
-                          id={`btn-edit-sku-${sku.id}`}
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Editar ${sku.sku}`}
-                          onClick={() => setEditSku(sku)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Editar SKU</DialogTitle>
-                        </DialogHeader>
-                        <SkuForm
-                          defaultValues={{
-                            sku: sku.sku,
-                            description: sku.description,
-                            price: sku.price.replace('.', ','),
-                          }}
-                          onSubmit={updateMutation.mutate}
-                          isLoading={updateMutation.isPending}
-                        />
-                      </DialogContent>
-                    </Dialog>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          id={`btn-delete-sku-${sku.id}`}
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Excluir ${sku.sku}`}
-                          className="text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Excluir SKU?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            O SKU{' '}
-                            <strong>{formatSkuName(product?.name ?? '', sku.description)}</strong> (
-                            {sku.sku}) e todos os seus códigos de barras serão excluídos.
-                            {sortedSkus.length === 1 &&
-                              ' Como é o único SKU, o produto pai também será excluído.'}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => deleteMutation.mutate(sku.id)}
-                          >
-                            Excluir
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                      {sku.description}
+                    </Link>
+                    <p className="text-xs text-muted-foreground sm:hidden">{sku.sku}</p>
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">
+                    {sku.sku}
+                  </TableCell>
+                  <TableCell className="hidden text-right tabular-nums text-muted-foreground sm:table-cell">
+                    {sku.barcodes?.length ?? 0}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
+                    {formatPrice(sku.price)}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      {/* No celular, fica no menu */}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="hidden h-8 sm:inline-flex"
+                        onClick={() => setLabelSku(sku)}
+                      >
+                        Pedir etiqueta
+                      </Button>
+                      <RowMenu label={`Ações de ${sku.sku}`}>
+                        <DropdownMenuItem className="sm:hidden" onSelect={() => setLabelSku(sku)}>
+                          <Tags /> Pedir etiqueta
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link to={`/admin/skus/${sku.id}/barcodes`}>
+                            <Barcode /> Códigos de barras
+                          </Link>
+                        </DropdownMenuItem>
+                        {isAdmin && (
+                          <>
+                            <DropdownMenuItem onSelect={() => setHistorySku(sku)}>
+                              <History /> Histórico de preço
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setEditSku(sku)}>
+                              <Pencil /> Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onSelect={() => setDeleting(sku)}
+                            >
+                              <Trash2 /> Excluir
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </RowMenu>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
       {!isLoading && skus?.length === 0 && (
         <div className="py-12 text-center border rounded-lg border-dashed">
           <p className="text-muted-foreground">Nenhum SKU cadastrado ainda.</p>
         </div>
+      )}
+
+      {editProductOpen && product && (
+        <EditProductDialog product={product} onClose={() => setEditProductOpen(false)} />
+      )}
+
+      {labelSku && <OrderLabelDialog skuId={labelSku.id} onClose={() => setLabelSku(null)} />}
+
+      {historySku && (
+        <PriceHistoryDialog
+          sku={historySku}
+          name={fullName(historySku)}
+          onClose={() => setHistorySku(null)}
+        />
+      )}
+
+      {editSku && (
+        <Dialog open onOpenChange={(open) => !open && setEditSku(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar SKU</DialogTitle>
+            </DialogHeader>
+            <SkuForm
+              defaultValues={{
+                sku: editSku.sku,
+                description: editSku.description,
+                price: editSku.price.replace('.', ','),
+              }}
+              onSubmit={updateMutation.mutate}
+              isLoading={updateMutation.isPending}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Excluir SKU?"
+          confirmLabel="Excluir"
+          onConfirm={() => deleteMutation.mutate(deleting.id)}
+          onClose={() => setDeleting(null)}
+        >
+          O SKU <strong>{fullName(deleting)}</strong> ({deleting.sku}) e todos os seus códigos de
+          barras serão excluídos.
+          {sortedSkus.length === 1 && ' Como é o único SKU, o produto pai também será excluído.'}
+        </ConfirmDialog>
       )}
     </div>
   )

@@ -32,7 +32,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:gap-4">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4">
         {/* Nome: some no celular, onde os ícones do menu ocupam a largura toda */}
         <Link to="/scanner" className="hidden shrink-0 text-lg font-bold tracking-tight sm:block">
           Saiko Pesca
@@ -56,17 +56,16 @@ export function Header() {
                     aria-label={name}
                     variant={pathname.startsWith(to) ? 'secondary' : 'ghost'}
                     size="sm"
-                    className="gap-2 px-2 sm:px-3"
+                    className="relative gap-2 px-2 sm:px-3"
                   >
-                    <span className="relative">
-                      <Icon className="h-4 w-4" />
-                      {count > 0 && (
-                        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
-                          {count > 99 ? '99+' : count}
-                        </span>
-                      )}
-                    </span>
+                    <Icon className="h-4 w-4" />
                     <span className="hidden lg:inline">{label}</span>
+                    {/* Sobre o ícone; ao lado do nome quando ele aparece */}
+                    {count > 0 && (
+                      <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold leading-none text-primary-foreground lg:static">
+                        {count > 99 ? '99+' : count}
+                      </span>
+                    )}
                   </Button>
                 </Link>
               )

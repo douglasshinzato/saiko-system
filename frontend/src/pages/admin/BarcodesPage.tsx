@@ -145,27 +145,17 @@ export default function BarcodesPage() {
               </div>
             ) : (
               <div>
-                <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                  {sku?.product?.category && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[9px] px-2 py-0.5 font-bold uppercase tracking-wider"
-                    >
-                      {sku.product.category}
-                    </Badge>
-                  )}
-                  {sku?.product?.brand && (
-                    <Badge variant="outline" className="text-[9px] px-2 py-0.5 border-border">
-                      Marca: {sku.product.brand}
-                    </Badge>
-                  )}
-                </div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">
                   {sku?.product
                     ? formatSkuName(sku.product.name, sku.description)
                     : 'Produto sem nome'}
                 </h1>
-                <p className="font-mono text-sm text-muted-foreground mt-1">{sku?.sku}</p>
+                {sku?.product && (
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {sku.product.brand}, {sku.product.category}
+                  </p>
+                )}
+                <p className="text-sm text-muted-foreground">{sku?.sku}</p>
               </div>
             )}
           </div>
@@ -307,7 +297,7 @@ export default function BarcodesPage() {
                             variant="ghost"
                             size="icon"
                             aria-label={`Remover ${b.barcode}`}
-                            className="text-destructive hover:text-destructive"
+                            className="text-destructive hover:text-destructive sm:h-8 sm:w-8"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
