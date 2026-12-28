@@ -1,5 +1,8 @@
 import { type ChildProcess, spawn } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { type AddressInfo, createServer, type Server } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import type { User } from '@prisma/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -212,7 +215,7 @@ describe('programa da loja', () => {
     printer.close()
   })
 
-  const start = (...args: string[]) => {
+  const start = (args: string[] = [], env: NodeJS.ProcessEnv = {}) => {
     const child = spawn(process.execPath, ['print-agent/agent.mts', ...args], {
       env: {
         ...process.env,
@@ -220,6 +223,7 @@ describe('programa da loja', () => {
         PRINT_AGENT_TOKEN: TOKEN,
         PRINTER_HOST: '127.0.0.1',
         PRINTER_PORT: String((printer.address() as AddressInfo).port),
+        ...env,
       },
     })
     agent = child
@@ -245,8 +249,34 @@ describe('programa da loja', () => {
     expect(response.json().message).toContain('ECONNREFUSED')
   })
 
+  // O print-usb.ps1 de verdade é testado no CI, em um Windows (test/print-usb.ps1)
+  it.skipIf(process.platform === 'win32').each([
+    [0, 204, undefined],
+    [2, 502, /"Gprinter" não está instalada; há: Outra impressora/],
+    [3, 502, /não confirmou; veja se está ligada/],
+    [1, 502, /erro do Windows/],
+  ])('por USB, traduz a saída %d do PowerShell', async (exitCode, status, message) => {
+    const folder = await mkdtemp(join(tmpdir(), 'saiko-'))
+    try {
+      const powershell = `#!/bin/sh\ncat > "${folder}/tspl"\nprintf 'Outra impressora'\nexit ${exitCode}\n`
+      await writeFile(join(folder, 'powershell.exe'), powershell, { mode: 0o755 })
+      start([], {
+        PRINTER_HOST: '',
+        PRINTER_NAME: 'Gprinter',
+        PATH: `${folder}:${process.env.PATH}`,
+      })
+      const order = await createOrder()
+      const response = await print(order.id)
+      expect(response.statusCode).toBe(status)
+      if (message) expect(response.json().message).toMatch(message)
+      expect(await readFile(join(folder, 'tspl'), 'utf8')).toMatch(/^SIZE [^]*PRINT 2,1\r\n$/)
+    } finally {
+      await rm(folder, { recursive: true })
+    }
+  })
+
   it('--teste imprime uma fileira sem depender da API', async () => {
-    const child = start('--teste')
+    const child = start(['--teste'])
     const code = await new Promise((resolve) => child.on('exit', resolve))
     expect(code).toBe(0)
     await expect.poll(() => received.length).toBe(1)

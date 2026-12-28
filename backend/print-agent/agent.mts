@@ -1,10 +1,12 @@
 // Programa que fica aberto no computador da loja e leva as etiquetas do Saiko à impressora.
 // Não tem dependências: basta o Node.js e o arquivo .env desta pasta (veja o README.md).
+import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { connect } from 'node:net'
 import { join } from 'node:path'
 
 const PRINTER_TIMEOUT_MS = 5_000
+const USB_TIMEOUT_MS = 16_000 // abaixo dos 20 s que a API espera pelo resultado
 const API_TIMEOUT_MS = 60_000 // maior que a espera da API, para ela poder acordar
 const RETRY_MS = 5_000
 
@@ -27,12 +29,48 @@ function reason(error: unknown): string {
   return (error as NodeJS.ErrnoException).code ?? error.message
 }
 
-const printerHost = setting('PRINTER_HOST')
+// Pela rede, se houver PRINTER_HOST; senão, pela impressora instalada no Windows (USB)
+const printerHost = process.env.PRINTER_HOST?.trim()
 const printerPort = Number(process.env.PRINTER_PORT || 9100)
+const printerName = printerHost ? '' : setting('PRINTER_NAME')
 
-function sendToPrinter(tspl: string) {
+const sendToPrinter = (tspl: string) =>
+  printerHost ? sendToNetwork(printerHost, tspl) : sendToWindows(tspl)
+
+function sendToWindows(tspl: string) {
   return new Promise<void>((resolve, reject) => {
-    const socket = connect(printerPort, printerHost)
+    const script = join(import.meta.dirname, 'print-usb.ps1')
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Name', printerName],
+      { timeout: USB_TIMEOUT_MS, windowsHide: true },
+    )
+    let output = ''
+    let errors = ''
+    child.stdout.setEncoding('utf8').on('data', (text) => (output += text))
+    child.stderr.setEncoding('utf8').on('data', (text) => (errors += text))
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code === 0) return resolve()
+      if (code === 2) {
+        return reject(new Error(`"${printerName}" não está instalada; há: ${output || 'nenhuma'}`))
+      }
+      if (code === 3) {
+        return reject(
+          new Error(`ela não confirmou; veja se está ligada e se as etiquetas saíram [${output}]`),
+        )
+      }
+      if (errors) console.error(errors)
+      reject(new Error(code === null ? 'o Windows não respondeu' : 'erro do Windows'))
+    })
+    child.stdin.on('error', () => {}) // o programa saiu antes de ler; o código de saída diz por quê
+    child.stdin.end(tspl)
+  })
+}
+
+function sendToNetwork(host: string, tspl: string) {
+  return new Promise<void>((resolve, reject) => {
+    const socket = connect(printerPort, host)
     socket.setTimeout(PRINTER_TIMEOUT_MS, () => socket.destroy(new Error('não respondeu')))
     socket.on('error', reject)
     socket.on('finish', resolve) // tudo foi entregue à rede
@@ -83,7 +121,11 @@ async function run() {
         await sendToPrinter(job.tspl)
         log('Etiquetas enviadas para a impressora.')
       } catch (cause) {
-        error = `O computador da loja não conseguiu falar com a impressora (${reason(cause)}).`
+        error =
+          `O computador da loja não conseguiu falar com a impressora (${reason(cause)}).`.slice(
+            0,
+            500, // limite da API
+          )
         log(error)
       }
       await request(`/jobs/${job.id}/result`, {
@@ -103,7 +145,7 @@ if (process.argv.includes('--teste')) {
   await sendToPrinter(testRow()).then(
     () => log('Teste enviado: deve sair uma fileira com três etiquetas.'),
     (error) => {
-      log(`Não foi possível falar com a impressora em ${printerHost}: ${reason(error)}`)
+      log(`Não foi possível falar com a impressora: ${reason(error)}`)
       process.exitCode = 1
     },
   )
