@@ -2,6 +2,8 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
+import { DISCOUNTS, discountSchema, formatDiscount } from '@/lib/discount'
+import type { Product } from '@/types/api'
 import { CategoryField } from '@/components/products/CategoryField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,16 +13,23 @@ const productSchema = z.object({
   brand: z.string().trim().min(1, 'Obrigatório'),
   name: z.string().trim().min(1, 'Obrigatório'),
   category: z.string().trim().min(1, 'Obrigatório'),
+  debitDiscount: discountSchema,
+  pixDiscount: discountSchema,
+  cashDiscount: discountSchema,
 })
 
-export type ProductFormData = z.infer<typeof productSchema>
+export type ProductFormData = z.output<typeof productSchema>
+
+// Sem desconto, o campo fica vazio, com o 0 só como dica
+const discountToInput = (discount?: string) =>
+  Number(discount ?? 0) === 0 ? '' : formatDiscount(discount!)
 
 export function ProductForm({
-  defaultValues,
+  product,
   onSubmit,
   isLoading,
 }: {
-  defaultValues?: ProductFormData
+  product?: Product // ausente no cadastro
   onSubmit: (data: ProductFormData) => void
   isLoading: boolean
 }) {
@@ -29,9 +38,16 @@ export function ProductForm({
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<ProductFormData>({
+  } = useForm<z.input<typeof productSchema>, unknown, ProductFormData>({
     resolver: zodResolver(productSchema),
-    defaultValues: defaultValues ?? { brand: '', name: '', category: '' },
+    defaultValues: {
+      brand: product?.brand ?? '',
+      name: product?.name ?? '',
+      category: product?.category ?? '',
+      debitDiscount: discountToInput(product?.debitDiscount),
+      pixDiscount: discountToInput(product?.pixDiscount),
+      cashDiscount: discountToInput(product?.cashDiscount),
+    },
   })
 
   return (
@@ -54,6 +70,26 @@ export function ProductForm({
           />
         )}
       />
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Descontos (%)</legend>
+        <div className="grid grid-cols-3 gap-3">
+          {DISCOUNTS.map(({ key, label }) => (
+            <div key={key} className="space-y-2">
+              <Label htmlFor={`product-${key}`} className="text-muted-foreground">
+                {label}
+              </Label>
+              <Input
+                id={`product-${key}`}
+                inputMode="decimal"
+                placeholder="0"
+                aria-invalid={!!errors[key]}
+                {...register(key)}
+              />
+              {errors[key] && <p className="text-sm text-destructive">{errors[key]?.message}</p>}
+            </div>
+          ))}
+        </div>
+      </fieldset>
       <Button id="product-form-submit" type="submit" className="w-full" disabled={isLoading}>
         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         Salvar

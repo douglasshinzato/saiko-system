@@ -28,11 +28,7 @@ export function EditProductDialog({ product, onClose }: { product: Product; onCl
           <DialogTitle>Editar Produto</DialogTitle>
         </DialogHeader>
         <ProductForm
-          defaultValues={{
-            brand: product.brand,
-            name: product.name,
-            category: product.category,
-          }}
+          product={product}
           onSubmit={updateMutation.mutate}
           isLoading={updateMutation.isPending}
         />

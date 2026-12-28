@@ -13,6 +13,7 @@ const toastError = vi.spyOn(toast, 'error')
 beforeEach(() => toastError.mockClear())
 
 const chinu = product()
+const noDiscounts = { debitDiscount: 0, pixDiscount: 0, cashDiscount: 0 }
 const vara = product({ id: 'p2', brand: 'Daiwa', name: 'Vara Laguna', category: 'Vara' })
 
 // Página de 2 itens, para testar a paginação com poucos produtos
@@ -187,6 +188,7 @@ describe('cadastro e edição', () => {
       brand: 'Daiwa',
       name: 'Vara Laguna',
       category: 'Vara',
+      ...noDiscounts,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -227,6 +229,7 @@ describe('cadastro e edição', () => {
       brand: 'Daiwa',
       name: 'Minhoca',
       category: 'Isca',
+      ...noDiscounts,
     })
 
     await clickButton('Novo Produto')
@@ -260,7 +263,42 @@ describe('cadastro e edição', () => {
       brand: 'Shimano',
       name: 'Chinu Kai',
       category: 'Anzol',
+      ...noDiscounts,
     })
+  })
+
+  it('cadastra um desconto para cada forma de pagamento', async () => {
+    const create = vi.fn(() => json(vara, 201))
+    openPage([], { 'POST /products': create })
+    await clickButton('Novo Produto')
+    await fill('Marca', 'Daiwa')
+    await fill('Nome', 'Vara Laguna')
+    await chooseCategory('Vara')
+    await fill('Débito', '5')
+    await fill('Pix', '7,5')
+    await fill('Dinheiro', '10.25')
+    await clickButton('Salvar')
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledExactlyOnceWith({
+        brand: 'Daiwa',
+        name: 'Vara Laguna',
+        category: 'Vara',
+        debitDiscount: 5,
+        pixDiscount: 7.5,
+        cashDiscount: 10.25,
+      }),
+    )
+  })
+
+  it.each(['100', '-5', '5,555', 'abc'])('recusa o desconto "%s"', async (discount) => {
+    const update = vi.fn(() => json(chinu))
+    openPage([chinu], { 'PUT /products/p1': update })
+    await chooseAction('Chinu Sure', 'Editar')
+    await fill('Pix', discount)
+    await clickButton('Salvar')
+    await screen.findByText('Inválido (ex: 5 ou 7,5)')
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('se a API recusar, mostra o motivo e mantém o formulário aberto', async () => {

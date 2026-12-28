@@ -3,6 +3,10 @@ export interface Product {
   brand: string
   name: string
   category: string
+  // Descontos em porcentagem; Prisma Decimal serializa como string
+  debitDiscount: string
+  pixDiscount: string
+  cashDiscount: string
   skus?: Sku[]
   createdAt: string
   updatedAt: string
