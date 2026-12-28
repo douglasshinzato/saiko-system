@@ -22,7 +22,7 @@ const lookup = (barcode: string) =>
 
 describe('GET /lookup/:barcode', () => {
   it('devolve o SKU, o preço e o produto do código', async () => {
-    const product = await createProduct()
+    const product = await createProduct({ debitDiscount: 5, pixDiscount: 7.5 })
     const sku = await createSku(product.id, {
       sku: 'CS-7',
       description: '#7',
@@ -41,7 +41,15 @@ describe('GET /lookup/:barcode', () => {
         sku: 'CS-7',
         description: '#7',
         price: '29.9',
-        product: { id: product.id, brand: 'Shimano', name: 'Chinu Sure', category: 'Anzol' },
+        product: {
+          id: product.id,
+          brand: 'Shimano',
+          name: 'Chinu Sure',
+          category: 'Anzol',
+          debitDiscount: '5',
+          pixDiscount: '7.5',
+          cashDiscount: '0',
+        },
       },
     })
   })

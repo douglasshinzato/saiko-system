@@ -16,5 +16,9 @@ export const discountSchema = z
   .regex(/^(\d{1,2}([.,]\d{1,2})?)?$/, 'Inválido (ex: 5 ou 7,5)')
   .transform(parsePrice)
 
+// Preço com o desconto, em centavos inteiros
+export const applyDiscount = (price: number, discount: number) =>
+  Math.round((Math.round(price * 100) * (10_000 - Math.round(discount * 100))) / 10_000) / 100
+
 // "7.5" vira "7,5"
 export const formatDiscount = (discount: string) => String(Number(discount)).replace('.', ',')

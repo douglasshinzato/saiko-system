@@ -15,6 +15,7 @@ export function EditProductDialog({ product, onClose }: { product: Product; onCl
       queryClient.invalidateQueries({ queryKey: ['products'] })
       queryClient.invalidateQueries({ queryKey: ['product', product.id] })
       queryClient.invalidateQueries({ queryKey: ['sku'] }) // a página de códigos exibe os dados do produto
+      queryClient.invalidateQueries({ queryKey: ['label-orders'] }) // o desconto muda o preço no débito
       toast.success('Produto atualizado!')
       onClose()
     },

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CalculatorPage from '@/pages/admin/CalculatorPage'
 import { clickButton, fill, renderPage } from '../../helpers/page'
 
-const FIELD = 'Preço no débito (R$)'
+const FIELD = 'Preço base (R$)'
 const copyButtons = () => screen.getAllByRole<HTMLButtonElement>('button', { name: /^Copiar/ })
 // O Intl separa "R$" do valor com um espaço que não quebra a linha
 const hasPrice = (price: string) =>
@@ -33,6 +33,21 @@ describe('CalculatorPage', () => {
     expect(hasPrice('R$ 1.250,00')).toBe(true)
     expect(hasPrice('R$ 1.062,50')).toBe(true)
     expect(hasPrice('R$ 1.000,00')).toBe(true)
+  })
+
+  it('o desconto só muda o preço no débito', async () => {
+    await fill(FIELD, '1000')
+    await fill('Desconto no débito (%)', '7,5')
+    expect(hasPrice('R$ 1.250,00')).toBe(true)
+    expect(hasPrice('R$ 1.062,50')).toBe(true)
+    expect(hasPrice('R$ 925,00')).toBe(true)
+  })
+
+  it('com um desconto inválido, avisa e não mostra preços', async () => {
+    await fill(FIELD, '1000')
+    await fill('Desconto no débito (%)', '100')
+    screen.getByText('Inválido (ex: 5 ou 7,5)')
+    expect(screen.getAllByText('—')).toHaveLength(3)
   })
 
   it('copia só o número, com vírgula', async () => {

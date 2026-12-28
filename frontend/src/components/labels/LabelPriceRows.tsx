@@ -12,8 +12,14 @@ const ROWS = [
 ] as const
 
 // Os três preços da etiqueta, cada um com um botão que copia só o número, como "1250,00"
-export function LabelPriceRows({ debit }: { debit: number | null }) {
-  const prices = debit === null ? null : labelPrices(debit)
+export function LabelPriceRows({
+  price,
+  debitDiscount,
+}: {
+  price: number | null
+  debitDiscount: number
+}) {
+  const prices = price === null ? null : labelPrices(price, debitDiscount)
   return (
     <div className="divide-y">
       {ROWS.map(({ key, label }) => (

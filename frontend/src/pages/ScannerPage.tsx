@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
+import { DISCOUNTS, applyDiscount, formatDiscount } from '@/lib/discount'
 import { type LookupResult, formatPrice, formatSkuName } from '@/types/api'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
 import { OrderLabelButton } from '@/components/labels/OrderLabelButton'
@@ -33,6 +34,9 @@ export default function ScannerPage() {
     staleTime: 0,
     gcTime: 0,
   })
+
+  // Sem nenhum desconto, os três preços seriam iguais ao preço base
+  const hasDiscount = !!result && DISCOUNTS.some(({ key }) => Number(result.sku.product[key]) > 0)
 
   function lookup(code: string) {
     stopScan()
@@ -156,11 +160,30 @@ export default function ScannerPage() {
               </div>
 
               <div className="border-t border-border/80 pt-3 flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">Preço</span>
+                <span className="text-sm font-medium text-muted-foreground">Preço base</span>
                 <span className="text-3xl font-extrabold tracking-tight text-primary">
                   {formatPrice(result.sku.price)}
                 </span>
               </div>
+
+              {hasDiscount && (
+                <dl className="space-y-2">
+                  {DISCOUNTS.map(({ key, label }) => {
+                    const discount = Number(result.sku.product[key])
+                    return (
+                      <div key={key} className="flex items-baseline justify-between gap-3">
+                        <dt className="text-sm text-muted-foreground">
+                          {label}
+                          {discount > 0 && ` (−${formatDiscount(result.sku.product[key])}%)`}
+                        </dt>
+                        <dd className="text-lg font-semibold tabular-nums">
+                          {formatPrice(applyDiscount(Number(result.sku.price), discount))}
+                        </dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+              )}
 
               <OrderLabelButton skuId={result.sku.id} />
               <Button asChild variant="outline" className="w-full gap-2">

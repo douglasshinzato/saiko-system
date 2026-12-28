@@ -31,6 +31,8 @@ const order = (data: Partial<LabelOrder> = {}): LabelOrder => ({
   ...data,
 })
 
+const catalogSku = (price: string, debitDiscount = '0') => ({ price, product: { debitDiscount } })
+
 function openPage(
   user: TestUser,
   orders: LabelOrder[],
@@ -315,7 +317,7 @@ describe('imprimir', () => {
 
 describe('pedido de um SKU', () => {
   const linked = (data: Partial<LabelOrder> = {}) =>
-    order({ skuId: 's1', sku: { price: '100' }, ...data })
+    order({ skuId: 's1', sku: catalogSku('100'), ...data })
   const catalog = { 'GET /skus/s1': () => json(sku({ price: '120', product: product() })) }
 
   it('refazer usa o preço atual do catálogo e pergunta de novo sobre o reajuste', async () => {
@@ -353,7 +355,7 @@ describe('pedido de um SKU', () => {
     ['já é o reajustado', '120', false],
     ['é o do pedido', '100', false],
   ])('quando o preço do catálogo %s, bloqueia a conclusão: %s → %s', async (_c, price, blocked) => {
-    openPage(admin, [linked({ newPrice: '120', sku: { price } })])
+    openPage(admin, [linked({ newPrice: '120', sku: catalogSku(price) })])
     await clickButton('Concluir')
     const submit = await screen.findByRole<HTMLButtonElement>('button', {
       name: 'Marcar como concluído',
@@ -363,4 +365,13 @@ describe('pedido de um SKU', () => {
     expect(print.disabled).toBe(blocked)
     expect(screen.queryByText(/mudou para R\$\s150,00/) !== null).toBe(blocked)
   })
+})
+
+it('ao concluir, mostra o débito com o desconto atual do produto', async () => {
+  openPage(admin, [order({ skuId: 's1', newPrice: '120', sku: catalogSku('100', '5') })])
+  await clickButton('Concluir')
+  const dialog = within(await screen.findByRole('dialog'))
+  dialog.getByText(/150,00/)
+  dialog.getByText(/127,50/)
+  dialog.getByText(/114,00/)
 })

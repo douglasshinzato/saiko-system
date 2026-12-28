@@ -50,10 +50,10 @@ function priceLine(x: number, y: number, value: string, condition: string) {
   ]
 }
 
-function label(column: number, name: string, debit: number) {
+function label(column: number, name: string, price: number, debitDiscount: number) {
   const left = LEFT_EDGE + column * LABEL_WIDTH
   const x = left + PADDING
-  const prices = labelPrices(debit)
+  const prices = labelPrices(price, debitDiscount)
   const store = 'saiko pesca'
   return [
     text(x, 18, FONTS.medium, name),
@@ -65,8 +65,10 @@ function label(column: number, name: string, debit: number) {
 }
 
 // Imprime fileiras completas: a que tivesse só uma ou duas etiquetas gastaria o mesmo papel
-export function labelTspl(name: string, debit: number, quantity: number) {
+export function labelTspl(name: string, price: number, debitDiscount: number, quantity: number) {
   const rows = Math.ceil(quantity / LABELS_PER_ROW)
-  const labels = Array.from({ length: LABELS_PER_ROW }, (_, column) => label(column, name, debit))
+  const labels = Array.from({ length: LABELS_PER_ROW }, (_, column) =>
+    label(column, name, price, debitDiscount),
+  )
   return [...SETUP, 'CLS', ...labels.flat(), `PRINT ${rows},1`, ''].join('\r\n')
 }

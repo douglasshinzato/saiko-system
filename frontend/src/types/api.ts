@@ -57,6 +57,9 @@ export interface LookupResult {
       brand: string
       name: string
       category: string
+      debitDiscount: string
+      pixDiscount: string
+      cashDiscount: string
     }
   }
 }
@@ -66,7 +69,8 @@ export type LabelOrderStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED'
 export interface LabelOrder {
   id: string
   skuId: string | null // só em pedido de produto do catálogo
-  sku?: { price: string } | null // preço atual do catálogo, só na lista
+  // Preço e desconto atuais do catálogo, só na lista
+  sku?: { price: string; product: { debitDiscount: string } } | null
   productName: string
   details: string
   price: string

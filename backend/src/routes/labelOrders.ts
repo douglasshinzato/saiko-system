@@ -80,7 +80,10 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
       const [orders, total] = await prisma.$transaction([
         prisma.labelOrder.findMany({
           where,
-          include: { sku: { select: { price: true } } }, // preço atual, para avisar se mudou
+          // Preço atual, para avisar se mudou, e desconto do produto, para o preço no débito
+          include: {
+            sku: { select: { price: true, product: { select: { debitDiscount: true } } } },
+          },
           // O id desempata pedidos criados no mesmo instante, para não repetir nem pular nenhum
           orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
           skip: (page - 1) * PAGE_SIZE,
@@ -173,7 +176,7 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const order = await prisma.labelOrder.findUnique({
         where: { id: request.params.id },
-        include: { sku: true },
+        include: { sku: { include: { product: true } } },
       })
       if (!order) return reply.status(404).send(NOT_FOUND)
       if (order.status !== 'PENDING') return reply.status(409).send(NOT_PENDING)
@@ -181,8 +184,11 @@ export const labelOrderRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.status(409).send(PRICE_CHANGED)
       }
 
-      const debit = Number(order.newPrice ?? order.price)
-      const outcome = await printLabels(labelTspl(request.body.labelName, debit, order.quantity))
+      const price = Number(order.newPrice ?? order.price)
+      const debitDiscount = Number(order.sku?.product.debitDiscount ?? 0) // sem SKU, sem desconto
+      const outcome = await printLabels(
+        labelTspl(request.body.labelName, price, debitDiscount, order.quantity),
+      )
       switch (outcome.status) {
         case 'sent':
           // Se o pedido foi editado durante a impressão, estas etiquetas são da versão anterior

@@ -1,10 +1,11 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../src/lib/prisma.js'
 
 export const UNKNOWN_ID = '11111111-1111-4111-8111-111111111111'
 
-export function createProduct(data: { brand?: string; name?: string; category?: string } = {}) {
-  const { brand = 'Shimano', name = 'Chinu Sure', category = 'Anzol' } = data
-  return prisma.product.create({ data: { brand, name, category } })
+export function createProduct(data: Partial<Prisma.ProductCreateInput> = {}) {
+  const { brand = 'Shimano', name = 'Chinu Sure', category = 'Anzol', ...rest } = data
+  return prisma.product.create({ data: { brand, name, category, ...rest } })
 }
 
 export function createSku(
