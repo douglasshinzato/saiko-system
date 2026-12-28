@@ -18,6 +18,12 @@ function Invoke-Agent($printer) {
 function Assert($condition, $message) { if (-not $condition) { throw "Falhou: $message" } }
 
 $sent = Invoke-Agent 'Etiquetas Teste'
+if ($sent.Code -ne 0) {
+    Get-Printer | Format-Table Name, PortName, DriverName, PrinterStatus | Out-String | Write-Host
+    Get-PrintJob -PrinterName 'Etiquetas Teste' | Format-List * | Out-String | Write-Host
+    Write-Host "Arquivo: $file existe: $(Test-Path $file)"
+    Get-WinEvent -LogName 'Microsoft-Windows-PrintService/Admin' -MaxEvents 10 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message | Out-String | Write-Host
+}
 Assert ($sent.Code -eq 0) 'imprime na impressora instalada'
 $data = [IO.File]::ReadAllText($file)
 Assert ($data.StartsWith("SIZE 104 mm,23 mm`r`n")) 'os comandos chegam sem alteracao'

@@ -1,6 +1,6 @@
 # Envia comandos direto a uma impressora instalada no Windows, sem passar pelo desenho do driver.
 # Chamado pelo agent.mts, que manda os comandos pela entrada e traduz o codigo de saida:
-#   0 = entregue; 2 = impressora nao encontrada (lista as instaladas); 3 = nao recebeu a tempo
+#   0 = entregue; 2 = impressora nao encontrada (lista as instaladas); 3 = nao recebeu a tempo (diz a situacao)
 # Sem acentos neste arquivo: o PowerShell do Windows nao o le como UTF-8.
 param([Parameter(Mandatory = $true)][string]$Name)
 $ErrorActionPreference = 'Stop'
@@ -74,4 +74,5 @@ if ($status -match 'Printing' -and $status -notmatch 'Error|Offline|PaperOut|Blo
     exit 0
 }
 Remove-PrintJob -PrinterName $Name -ID $job -ErrorAction SilentlyContinue
+[Console]::Out.Write($status)
 exit 3

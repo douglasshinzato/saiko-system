@@ -55,7 +55,9 @@ function sendToWindows(tspl: string) {
       if (code === 2) {
         return reject(new Error(`"${printerName}" não está instalada; há: ${output || 'nenhuma'}`))
       }
-      if (code === 3) return reject(new Error('ela não recebeu as etiquetas; veja se está ligada'))
+      if (code === 3) {
+        return reject(new Error(`ela não recebeu as etiquetas; veja se está ligada [${output}]`))
+      }
       if (errors) console.error(errors)
       reject(new Error(code === null ? 'o Windows não respondeu' : 'erro do Windows'))
     })
