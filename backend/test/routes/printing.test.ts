@@ -253,7 +253,7 @@ describe('programa da loja', () => {
   it.skipIf(process.platform === 'win32').each([
     [0, 204, undefined],
     [2, 502, /"Gprinter" não está instalada; há: Outra impressora/],
-    [3, 502, /não recebeu as etiquetas/],
+    [3, 502, /não confirmou; veja se está ligada/],
     [1, 502, /erro do Windows/],
   ])('por USB, traduz a saída %d do PowerShell', async (exitCode, status, message) => {
     const folder = await mkdtemp(join(tmpdir(), 'saiko-'))

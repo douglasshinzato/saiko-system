@@ -60,6 +60,7 @@ $job = [RawPrinter]::Send($Name, $data)
 
 # O trabalho some da fila do Windows quando a impressora o recebe. Se ela estiver desligada, ele
 # ficaria guardado e sairia mais tarde, sem ninguem esperar: nesse caso, e retirado da fila.
+# O Windows pode mostrar "Printing" mesmo com a impressora desligada, entao isso nao basta.
 $deadline = (Get-Date).AddSeconds(8)
 while ($true) {
     $queued = Get-PrintJob -PrinterName $Name -ID $job -ErrorAction SilentlyContinue
@@ -68,10 +69,6 @@ while ($true) {
     if ($status -match 'Printed|Complete') { exit 0 }
     if ((Get-Date) -gt $deadline) { break }
     Start-Sleep -Milliseconds 250
-}
-# Imprimindo sem erro: os comandos ja estao a caminho, e cancelar cortaria as etiquetas
-if ($status -match 'Printing' -and $status -notmatch 'Error|Offline|PaperOut|Blocked|UserIntervention') {
-    exit 0
 }
 Remove-PrintJob -PrinterName $Name -ID $job -ErrorAction SilentlyContinue
 [Console]::Out.Write($status)
