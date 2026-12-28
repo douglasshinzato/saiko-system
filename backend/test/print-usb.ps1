@@ -2,11 +2,16 @@
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $env:TEMP 'etiquetas.prn'
 
+# Impressora simulada: grava o que a fila do Windows entrega
+$printer = "require('net').createServer(s => s.pipe(require('fs').createWriteStream(process.env.FILE))).listen(9100, '127.0.0.1')"
+$env:FILE = $file
+Start-Process node -ArgumentList '-e', "`"$printer`"" -NoNewWindow
+
 Add-PrinterDriver -Name 'Generic / Text Only'
-Add-PrinterPort -Name $file
-Add-Printer -Name 'Etiquetas Teste' -DriverName 'Generic / Text Only' -PortName $file
-# Porta de rede sem ninguem do outro lado, como uma impressora desligada
-Add-PrinterPort -Name 'desligada' -PrinterHostAddress '192.0.2.1'
+Add-PrinterPort -Name 'ligada' -PrinterHostAddress '127.0.0.1' -PortNumber 9100
+Add-Printer -Name 'Etiquetas Teste' -DriverName 'Generic / Text Only' -PortName 'ligada'
+# Ninguem atende nesta porta, como em uma impressora desligada
+Add-PrinterPort -Name 'desligada' -PrinterHostAddress '127.0.0.1' -PortNumber 9199
 Add-Printer -Name 'Desligada' -DriverName 'Generic / Text Only' -PortName 'desligada'
 
 function Invoke-Agent($printer) {
