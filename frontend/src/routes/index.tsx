@@ -10,6 +10,7 @@ const ScannerPage = lazy(() => import('../pages/ScannerPage'))
 const LabelOrdersPage = lazy(() => import('../pages/LabelOrdersPage'))
 const ProductsPage = lazy(() => import('../pages/admin/ProductsPage'))
 const SkusPage = lazy(() => import('../pages/admin/SkusPage'))
+const SkuPage = lazy(() => import('../pages/admin/SkuPage'))
 const BarcodesPage = lazy(() => import('../pages/admin/BarcodesPage'))
 const CalculatorPage = lazy(() => import('../pages/admin/CalculatorPage'))
 const UsersPage = lazy(() => import('../pages/admin/UsersPage'))
@@ -49,6 +50,7 @@ const routes: RouteObject[] = [
           // Colaboradores só consultam: as telas escondem as ações e a API as recusa
           { path: '/admin/products', element: withSuspense(ProductsPage) },
           { path: '/admin/products/:productId/skus', element: withSuspense(SkusPage) },
+          { path: '/admin/skus/:skuId', element: withSuspense(SkuPage) },
           { path: '/admin/skus/:skuId/barcodes', element: withSuspense(BarcodesPage) },
         ],
       },

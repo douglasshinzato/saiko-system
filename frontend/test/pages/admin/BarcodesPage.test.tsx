@@ -9,7 +9,7 @@ import { json, mockApi } from '../../helpers/api'
 import { admin, employee, saveSession } from '../../helpers/auth'
 import { camera } from '../../helpers/camera'
 import { barcode, product, sku } from '../../helpers/catalog'
-import { clickButton, fill, renderPage } from '../../helpers/page'
+import { chooseAction, clickButton, fill, renderPage } from '../../helpers/page'
 
 vi.mock('html5-qrcode', () => import('../../helpers/camera'))
 
@@ -154,7 +154,7 @@ it('a contagem na tela de SKUs acompanha os códigos adicionados', async () => {
     '/admin/products/p1/skus',
   )
   await screen.findByRole('cell', { name: '0' })
-  await userEvent.click(screen.getByRole('link', { name: '#7' }))
+  await chooseAction('CS-7', 'Códigos de barras')
   await clickButton('Novo Código')
   await fill('Código de Barras', '789')
   await clickButton('Adicionar')

@@ -231,7 +231,7 @@ export default function SkusPage() {
                 <TableRow key={sku.id}>
                   <TableCell>
                     <Link
-                      to={`/admin/skus/${sku.id}/barcodes`}
+                      to={`/admin/skus/${sku.id}`}
                       className="font-medium underline-offset-4 hover:underline"
                     >
                       {sku.description}

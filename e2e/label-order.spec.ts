@@ -54,7 +54,8 @@ test('do cadastro do produto ao pedido de etiqueta concluído', async ({ browser
     await admin.getByLabel('Preço (R$)').fill('100,00')
     await button(admin, 'Salvar').click()
 
-    await admin.getByRole('link', { name: '#7' }).click()
+    await admin.getByRole('button', { name: /^Ações de/ }).click()
+    await admin.getByRole('menuitem', { name: 'Códigos de barras' }).click()
     await button(admin, 'Novo Código').click()
     await admin.getByRole('textbox', { name: 'Código de Barras' }).fill(id)
     await button(admin, 'Adicionar').click()
