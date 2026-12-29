@@ -3,13 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ScanBarcode, Search, X, Package, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
-import { DISCOUNTS, applyDiscount, formatDiscount } from '@/lib/discount'
-import { type LookupResult, formatPrice, formatSkuName } from '@/types/api'
+import type { LookupResult } from '@/types/api'
 import { useBarcodeScan, SCANNER_ELEMENT_ID } from '@/hooks/useBarcodeScan'
-import { OrderLabelButton } from '@/components/labels/OrderLabelButton'
+import { SkuPriceCard } from '@/components/skus/SkuPriceCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -34,9 +33,6 @@ export default function ScannerPage() {
     staleTime: 0,
     gcTime: 0,
   })
-
-  // Sem nenhum desconto, os três preços seriam iguais ao preço base
-  const hasDiscount = !!result && DISCOUNTS.some(({ key }) => Number(result.sku.product[key]) > 0)
 
   function lookup(code: string) {
     stopScan()
@@ -144,54 +140,13 @@ export default function ScannerPage() {
           )}
 
           {result && (
-            <Card className="bg-card/50 p-5 space-y-4 shadow-md border-primary/30">
-              <div>
-                <CardTitle className="text-xl font-bold leading-tight">
-                  {formatSkuName(result.sku.product.name, result.sku.description)}
-                </CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {result.sku.product.brand}, {result.sku.product.category}
-                </p>
-                {result.sku.sku && (
-                  <p className="text-xs text-muted-foreground font-medium mt-1">
-                    SKU: {result.sku.sku}
-                  </p>
-                )}
-              </div>
-
-              <div className="border-t border-border/80 pt-3 flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">Preço base</span>
-                <span className="text-3xl font-extrabold tracking-tight text-primary">
-                  {formatPrice(result.sku.price)}
-                </span>
-              </div>
-
-              {hasDiscount && (
-                <dl className="space-y-2">
-                  {DISCOUNTS.map(({ key, label }) => {
-                    const discount = Number(result.sku.product[key])
-                    return (
-                      <div key={key} className="flex items-baseline justify-between gap-3">
-                        <dt className="text-sm text-muted-foreground">
-                          {label}
-                          {discount > 0 && ` (−${formatDiscount(result.sku.product[key])}%)`}
-                        </dt>
-                        <dd className="text-lg font-semibold tabular-nums">
-                          {formatPrice(applyDiscount(Number(result.sku.price), discount))}
-                        </dd>
-                      </div>
-                    )
-                  })}
-                </dl>
-              )}
-
-              <OrderLabelButton skuId={result.sku.id} />
+            <SkuPriceCard sku={result.sku}>
               <Button asChild variant="outline" className="w-full gap-2">
                 <Link to={`/admin/products/${result.sku.product.id}/skus`}>
                   <Package className="h-4 w-4" /> Ver produto
                 </Link>
               </Button>
-            </Card>
+            </SkuPriceCard>
           )}
         </div>
       )}

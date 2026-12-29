@@ -13,6 +13,7 @@ const openPaths = [
   '/label-orders',
   '/admin/products',
   '/admin/products/p1/skus',
+  '/admin/skus/s1',
   '/admin/skus/s1/barcodes',
 ]
 

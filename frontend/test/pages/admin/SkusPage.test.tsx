@@ -48,6 +48,15 @@ describe('lista', () => {
     expect(rows[2]).toMatch(/CS-11.*0R\$\s19,50/)
   })
 
+  it('o nome leva aos valores e o menu leva aos códigos de barras', async () => {
+    openPage([seven])
+    const name = await screen.findByRole('link', { name: '#7' })
+    expect(name.getAttribute('href')).toBe('/admin/skus/s1')
+    await clickButton('Ações de CS-7')
+    const barcodes = await screen.findByRole('menuitem', { name: 'Códigos de barras' })
+    expect(barcodes.getAttribute('href')).toBe('/admin/skus/s1/barcodes')
+  })
+
   it('avisa quando não há SKUs', async () => {
     openPage([])
     await screen.findByText('Nenhum SKU cadastrado ainda.')
