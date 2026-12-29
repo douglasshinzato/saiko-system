@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
@@ -366,5 +367,59 @@ describe('código automático', () => {
     })
     expect(renamed.statusCode).toBe(200)
     expect((await get(`/skus/${id}`)).json().sku).toBe('MAR-CS-7')
+  })
+})
+
+describe('descontos por forma de pagamento', () => {
+  const discounts = { debitDiscount: 5, pixDiscount: 7.5, cashDiscount: 10.25 }
+  const saved = { debitDiscount: '5', pixDiscount: '7.5', cashDiscount: '10.25' }
+  const none = { debitDiscount: '0', pixDiscount: '0', cashDiscount: '0' }
+  const payload = { description: '#7', price: 29.9 }
+
+  it('são gravados no cadastro e devolvidos na consulta', async () => {
+    const product = await createProduct()
+    const created = await post(product.id, { ...payload, ...discounts })
+    expect(created.statusCode).toBe(201)
+    expect((await get(`/skus/${created.json().id}`)).json()).toMatchObject(saved)
+  })
+
+  it('sem informar, ficam em 0', async () => {
+    expect((await post((await createProduct()).id, payload)).json()).toMatchObject(none)
+  })
+
+  it('a edição muda só os enviados, e só naquele SKU', async () => {
+    const product = await createProduct()
+    const sku = await createSku(product.id, { sku: 'A', ...discounts })
+    const other = await createSku(product.id, { sku: 'B', ...discounts })
+    expect((await put(sku.id, { price: 35 })).json()).toMatchObject(saved)
+    expect((await put(sku.id, { pixDiscount: 0 })).json()).toMatchObject({
+      ...saved,
+      pixDiscount: '0',
+    })
+    expect((await get(`/skus/${other.id}`)).json()).toMatchObject(saved)
+  })
+
+  it.each([-1, 100, '5'])('recusa o desconto %j', async (pixDiscount) => {
+    const product = await createProduct()
+    expect((await post(product.id, { ...payload, pixDiscount })).statusCode).toBe(400)
+    expect(await prisma.sku.count()).toBe(0)
+  })
+
+  it('a migration copia os do produto para todos os seus SKUs', async () => {
+    const product = await createProduct(discounts)
+    const other = await createProduct({ name: 'Outro' })
+    const skus = [
+      await createSku(product.id, { sku: 'A' }),
+      await createSku(product.id, { sku: 'B' }),
+      await createSku(other.id, { sku: 'C' }),
+    ]
+    const migration = '../../prisma/migrations/20261229174500_sku_discounts/migration.sql'
+    const sql = readFileSync(new URL(migration, import.meta.url), 'utf8')
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('UPDATE'))) // as colunas já existem
+
+    const read = async (id: string) => (await get(`/skus/${id}`)).json()
+    expect(await read(skus[0]!.id)).toMatchObject(saved)
+    expect(await read(skus[1]!.id)).toMatchObject(saved)
+    expect(await read(skus[2]!.id)).toMatchObject(none)
   })
 })

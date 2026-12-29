@@ -12,6 +12,7 @@ import { chooseAction, clickButton, fill, renderPage } from '../../helpers/page'
 const toastError = vi.spyOn(toast, 'error')
 beforeEach(() => toastError.mockClear())
 
+const noDiscounts = { debitDiscount: 0, pixDiscount: 0, cashDiscount: 0 }
 const seven = sku({ barcodes: [barcode()] })
 const eleven = sku({ id: 's2', sku: 'CS-11', description: '#11', price: '19.5' })
 
@@ -90,7 +91,12 @@ describe('cadastro e edição', () => {
     openPage(skus, { 'POST /skus/product/p1': create })
     await fillSku(text)
     await screen.findByRole('link', { name: '#11' })
-    expect(create).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-11', description: '#11', price })
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      sku: 'CS-11',
+      description: '#11',
+      price,
+      ...noDiscounts,
+    })
   })
 
   it.each(['', 'abc', '-5', '29,999', '1.299,90', '0', '0,00', '1000000', '7891234567890'])(
@@ -138,7 +144,66 @@ describe('cadastro e edição', () => {
     await clickButton('Salvar')
 
     await screen.findByText(/R\$\s35,00/)
-    expect(update).toHaveBeenCalledExactlyOnceWith({ sku: 'CS-7', description: '#7', price: 35 })
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      sku: 'CS-7',
+      description: '#7',
+      price: 35,
+      ...noDiscounts,
+    })
+  })
+
+  it('cadastra um desconto para cada forma de pagamento', async () => {
+    const create = vi.fn(() => json(eleven, 201))
+    openPage([], { 'POST /skus/product/p1': create })
+    await clickButton('Novo SKU')
+    await fill('Código SKU', 'CS-11')
+    await fill('Descrição', '#11')
+    await fill('Preço (R$)', '10')
+    await fill('Débito', '5')
+    await fill('Pix', '7,5')
+    await fill('Dinheiro', '10.25')
+    await clickButton('Salvar')
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledExactlyOnceWith({
+        sku: 'CS-11',
+        description: '#11',
+        price: 10,
+        debitDiscount: 5,
+        pixDiscount: 7.5,
+        cashDiscount: 10.25,
+      }),
+    )
+  })
+
+  it('na edição, mostra os descontos atuais e muda um sem mexer nos outros', async () => {
+    const update = vi.fn(() => json(seven))
+    const discounts = { debitDiscount: '0', pixDiscount: '7.5', cashDiscount: '10' }
+    openPage([{ ...seven, ...discounts }], { 'PUT /skus/s1': update })
+    await chooseAction('CS-7', 'Editar')
+    const value = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value
+    expect(['Débito', 'Pix', 'Dinheiro'].map(value)).toEqual(['', '7,5', '10'])
+    await fill('Pix', '8')
+    await clickButton('Salvar')
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledExactlyOnceWith({
+        sku: 'CS-7',
+        description: '#7',
+        price: 29.9,
+        debitDiscount: 0,
+        pixDiscount: 8,
+        cashDiscount: 10,
+      }),
+    )
+  })
+
+  it.each(['100', '-5', '5,555', 'abc'])('recusa o desconto "%s"', async (discount) => {
+    const update = vi.fn(() => json(seven))
+    openPage([seven], { 'PUT /skus/s1': update })
+    await chooseAction('CS-7', 'Editar')
+    await fill('Pix', discount)
+    await clickButton('Salvar')
+    await screen.findByText('Inválido (ex: 5 ou 7,5)')
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('código repetido mostra o motivo e mantém o formulário aberto', async () => {
@@ -184,7 +249,11 @@ describe('código automático', () => {
     await fill('Preço (R$)', '10')
     await clickButton('Salvar')
     await waitFor(() =>
-      expect(create).toHaveBeenCalledExactlyOnceWith({ description: '#11', price: 10 }),
+      expect(create).toHaveBeenCalledExactlyOnceWith({
+        description: '#11',
+        price: 10,
+        ...noDiscounts,
+      }),
     )
   })
 
@@ -201,6 +270,7 @@ describe('código automático', () => {
         sku: 'MEU',
         description: '#12',
         price: 10,
+        ...noDiscounts,
       }),
     )
   })
@@ -295,34 +365,8 @@ it('edita o produto sem sair da página', async () => {
     brand: 'Shimano',
     name: 'Chinu Kai',
     category: 'Anzol',
-    debitDiscount: 0,
-    pixDiscount: 0,
-    cashDiscount: 0,
   })
   expect(screen.queryByRole('dialog')).toBeNull()
-})
-
-it('mostra os descontos do produto e deixa alterar um sem mexer nos outros', async () => {
-  let current = product({ debitDiscount: '5', pixDiscount: '7.5', cashDiscount: '10' })
-  const update = vi.fn((body: unknown) => {
-    current = { ...current, pixDiscount: '8' }
-    return json({ ...current, body })
-  })
-  openPage([seven], { 'GET /products/p1': () => json(current), 'PUT /products/p1': update })
-  await screen.findByText('Descontos: débito 5%, pix 7,5%, dinheiro 10%')
-  await clickButton('Editar produto')
-  await fill('Pix', '8')
-  await clickButton('Salvar')
-
-  await screen.findByText('Descontos: débito 5%, pix 8%, dinheiro 10%')
-  expect(update).toHaveBeenCalledExactlyOnceWith({
-    brand: 'Shimano',
-    name: 'Chinu Sure',
-    category: 'Anzol',
-    debitDiscount: 5,
-    pixDiscount: 8,
-    cashDiscount: 10,
-  })
 })
 
 it('colaborador vê preços e ordena, sem criar, editar ou excluir', async () => {

@@ -3,7 +3,7 @@ import { applyDiscount } from '@/lib/discount'
 export interface LabelPrices {
   installments: number // crédito em 6x: preço cadastrado + 25%
   credit: number // crédito à vista: valor em 6x - 15%
-  debit: number // preço cadastrado - desconto do produto no débito
+  debit: number // preço cadastrado - desconto do SKU no débito
 }
 
 // Os três preços da etiqueta, a partir do preço cadastrado.

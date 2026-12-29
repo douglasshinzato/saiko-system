@@ -88,7 +88,7 @@ export function CompleteOrderDialog({
         <div className="rounded-lg border p-4">
           <LabelPriceRows
             price={Number(order.newPrice ?? order.price)}
-            debitDiscount={Number(order.sku?.product.debitDiscount ?? 0)}
+            debitDiscount={Number(order.sku?.debitDiscount ?? 0)}
           />
         </div>
         {order.printedAt && (

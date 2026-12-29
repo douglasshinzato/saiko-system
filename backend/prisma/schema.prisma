@@ -14,7 +14,8 @@ model Product {
   brand         String
   name          String
   category      String
-  // Descontos por forma de pagamento, em porcentagem
+  // Sem uso desde que os descontos passaram para o Sku. Só podem ser removidos depois que a API
+  // que não os lê estiver em produção: a anterior falharia sem estas colunas.
   debitDiscount Decimal  @default(0) @db.Decimal(4, 2)
   pixDiscount   Decimal  @default(0) @db.Decimal(4, 2)
   cashDiscount  Decimal  @default(0) @db.Decimal(4, 2)
@@ -24,17 +25,21 @@ model Product {
 }
 
 model Sku {
-  id           String        @id @default(uuid())
-  productId    String
-  product      Product       @relation(fields: [productId], references: [id])
-  sku          String
-  description  String
-  price        Decimal       @db.Decimal(10, 2)
-  barcodes     Barcode[]
-  priceChanges PriceChange[]
-  labelOrders  LabelOrder[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id            String        @id @default(uuid())
+  productId     String
+  product       Product       @relation(fields: [productId], references: [id])
+  sku           String
+  description   String
+  price         Decimal       @db.Decimal(10, 2)
+  // Descontos por forma de pagamento, em porcentagem
+  debitDiscount Decimal       @default(0) @db.Decimal(4, 2)
+  pixDiscount   Decimal       @default(0) @db.Decimal(4, 2)
+  cashDiscount  Decimal       @default(0) @db.Decimal(4, 2)
+  barcodes      Barcode[]
+  priceChanges  PriceChange[]
+  labelOrders   LabelOrder[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 model Barcode {

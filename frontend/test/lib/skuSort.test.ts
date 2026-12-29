@@ -9,6 +9,9 @@ const sku = (description: string, price = '10', createdAt = '2026-01-01T00:00:00
   description,
   price,
   createdAt,
+  debitDiscount: '0',
+  pixDiscount: '0',
+  cashDiscount: '0',
   updatedAt: createdAt,
 })
 const descriptions = (skus: Sku[]) => skus.map((s) => s.description)

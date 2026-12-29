@@ -18,7 +18,7 @@ function openPage(getSku: () => Response) {
 
 it('mostra os valores como no scanner e volta para as variações', async () => {
   const discounts = { debitDiscount: '0', pixDiscount: '7.5', cashDiscount: '10' }
-  openPage(() => json(sku({ product: product(discounts) })))
+  openPage(() => json(sku({ ...discounts, product: product() })))
 
   await screen.findByText('Chinu Sure #7')
   const price = (label: string) => screen.getByText(label).nextElementSibling?.textContent

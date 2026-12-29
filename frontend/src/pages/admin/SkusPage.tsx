@@ -4,7 +4,6 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Barcode, ArrowLeft, History, Tags } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
-import { DISCOUNTS, formatDiscount } from '@/lib/discount'
 import { parsePrice } from '@/lib/price'
 import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
@@ -98,6 +97,7 @@ export default function SkusPage() {
     onSuccess: (sku) => {
       invalidate()
       queryClient.invalidateQueries({ queryKey: ['sku', sku.id] })
+      queryClient.invalidateQueries({ queryKey: ['label-orders'] }) // exibem o preço e o débito atuais
       toast.success('SKU atualizado!')
       setEditSku(null)
     },
@@ -138,18 +138,9 @@ export default function SkusPage() {
               <div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">{product?.name}</h1>
                 {product && (
-                  <div className="mt-0.5 space-y-0.5 text-sm text-muted-foreground">
-                    <p>
-                      {product.brand}, {product.category}
-                    </p>
-                    <p>
-                      Descontos:{' '}
-                      {DISCOUNTS.map(
-                        ({ key, label }) =>
-                          `${label.toLowerCase()} ${formatDiscount(product[key])}%`,
-                      ).join(', ')}
-                    </p>
-                  </div>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {product.brand}, {product.category}
+                  </p>
                 )}
                 {isAdmin && product && (
                   <Button
@@ -320,11 +311,7 @@ export default function SkusPage() {
               <DialogTitle>Editar SKU</DialogTitle>
             </DialogHeader>
             <SkuForm
-              defaultValues={{
-                sku: editSku.sku,
-                description: editSku.description,
-                price: editSku.price.replace('.', ','),
-              }}
+              sku={editSku}
               onSubmit={updateMutation.mutate}
               isLoading={updateMutation.isPending}
             />

@@ -20,7 +20,8 @@ const found = (barcode: string, price = '29.9', discounts = noDiscounts) =>
       sku: 'CS-7',
       description: '#7',
       price,
-      product: { id: 'p1', brand: 'Shimano', name: 'Chinu Sure', category: 'Anzol', ...discounts },
+      ...discounts,
+      product: { id: 'p1', brand: 'Shimano', name: 'Chinu Sure', category: 'Anzol' },
     },
   })
 

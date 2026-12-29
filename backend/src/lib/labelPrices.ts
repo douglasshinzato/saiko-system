@@ -1,6 +1,6 @@
 // Mesma regra de frontend/src/lib/labelPrices.ts, que mostra os preços antes da impressão:
 // 6x = preço cadastrado + 25%; crédito à vista = valor em 6x - 15%; débito = preço cadastrado
-// menos o desconto do produto, em porcentagem. As contas são em centavos inteiros.
+// menos o desconto do SKU, em porcentagem. As contas são em centavos inteiros.
 export function labelPrices(price: number, debitDiscount: number) {
   const priceCents = Math.round(price * 100)
   const installmentsCents = Math.round((priceCents * 125) / 100)

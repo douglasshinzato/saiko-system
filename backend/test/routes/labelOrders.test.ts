@@ -349,9 +349,7 @@ describe('pedido de um SKU', () => {
     const { id } = await createOrder(joao, { skuId: sku.id })
     await prisma.sku.update({ where: { id: sku.id }, data: { price: 150 } })
     const { orders } = (await send('GET', joao)).json()
-    expect(orders).toMatchObject([
-      { price: '100', sku: { price: '150', product: { debitDiscount: '0' } } },
-    ])
+    expect(orders).toMatchObject([{ price: '100', sku: { price: '150', debitDiscount: '0' } }])
 
     const response = await send('PUT', joao, `/${id}`, { ...payload, skuId: sku.id })
     expect(response.json()).toMatchObject({ price: '150' })

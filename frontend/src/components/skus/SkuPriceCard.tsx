@@ -14,7 +14,7 @@ export function SkuPriceCard({
   children?: ReactNode
 }) {
   // Sem nenhum desconto, os três preços seriam iguais ao preço base
-  const hasDiscount = DISCOUNTS.some(({ key }) => Number(sku.product[key]) > 0)
+  const hasDiscount = DISCOUNTS.some(({ key }) => Number(sku[key]) > 0)
 
   return (
     <Card className="bg-card/50 p-5 space-y-4 shadow-md border-primary/30">
@@ -40,12 +40,12 @@ export function SkuPriceCard({
       {hasDiscount && (
         <dl className="space-y-2">
           {DISCOUNTS.map(({ key, label }) => {
-            const discount = Number(sku.product[key])
+            const discount = Number(sku[key])
             return (
               <div key={key} className="flex items-baseline justify-between gap-3">
                 <dt className="text-sm text-muted-foreground">
                   {label}
-                  {discount > 0 && ` (−${formatDiscount(sku.product[key])}%)`}
+                  {discount > 0 && ` (−${formatDiscount(sku[key])}%)`}
                 </dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {formatPrice(applyDiscount(Number(sku.price), discount))}

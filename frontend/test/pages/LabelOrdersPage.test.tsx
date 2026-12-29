@@ -31,7 +31,7 @@ const order = (data: Partial<LabelOrder> = {}): LabelOrder => ({
   ...data,
 })
 
-const catalogSku = (price: string, debitDiscount = '0') => ({ price, product: { debitDiscount } })
+const catalogSku = (price: string, debitDiscount = '0') => ({ price, debitDiscount })
 
 function openPage(
   user: TestUser,
@@ -367,7 +367,7 @@ describe('pedido de um SKU', () => {
   })
 })
 
-it('ao concluir, mostra o débito com o desconto atual do produto', async () => {
+it('ao concluir, mostra o débito com o desconto atual do SKU', async () => {
   openPage(admin, [order({ skuId: 's1', newPrice: '120', sku: catalogSku('100', '5') })])
   await clickButton('Concluir')
   const dialog = within(await screen.findByRole('dialog'))
