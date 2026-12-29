@@ -111,6 +111,17 @@ describe('POST /label-orders/:id/print', () => {
     expect(job.tspl).toContain('"120,00"')
   })
 
+  it('o débito sai com o desconto do produto, e o crédito não muda', async () => {
+    const product = await createProduct({ debitDiscount: 7.5, pixDiscount: 10 })
+    const sku = await createSku(product.id, { price: 100 })
+    const order = await createOrder({ skuId: sku.id, price: 100, newPrice: 120 })
+    const response = print(order.id)
+    const job = (await nextJob()).json<{ id: string; tspl: string }>()
+    await sendResult(job.id, null)
+    await response
+    for (const price of ['150,00', '127,50', '111,00']) expect(job.tspl).toContain(`"${price}"`)
+  })
+
   it('repassa o erro da impressora', async () => {
     const order = await createOrder()
     const response = print(order.id)

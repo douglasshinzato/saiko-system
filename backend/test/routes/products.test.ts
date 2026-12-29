@@ -255,6 +255,36 @@ describe('produtos duplicados', () => {
   })
 })
 
+describe('descontos por forma de pagamento', () => {
+  const discounts = { debitDiscount: 5, pixDiscount: 7.5, cashDiscount: 10.25 }
+  const saved = { debitDiscount: '5', pixDiscount: '7.5', cashDiscount: '10.25' }
+
+  it('são gravados no cadastro e devolvidos na consulta', async () => {
+    const created = await post({ ...payload, ...discounts })
+    expect(created.statusCode).toBe(201)
+    expect((await get(`/products/${created.json().id}`)).json()).toMatchObject(saved)
+  })
+
+  it('sem informar, ficam em 0', async () => {
+    expect((await post(payload)).json()).toMatchObject({
+      debitDiscount: '0',
+      pixDiscount: '0',
+      cashDiscount: '0',
+    })
+  })
+
+  it('a edição muda só os enviados', async () => {
+    const { id } = (await post({ ...payload, ...discounts })).json()
+    expect((await put(id, { name: 'Novo nome' })).json()).toMatchObject(saved)
+    expect((await put(id, { pixDiscount: 0 })).json()).toMatchObject({ ...saved, pixDiscount: '0' })
+  })
+
+  it.each([-1, 100, '5'])('recusa o desconto %j', async (pixDiscount) => {
+    expect((await post({ ...payload, pixDiscount })).statusCode).toBe(400)
+    expect(await prisma.product.count()).toBe(0)
+  })
+})
+
 describe('categorias', () => {
   const list = async () =>
     (await app.inject({ method: 'GET', url: '/products/categories', headers })).json()

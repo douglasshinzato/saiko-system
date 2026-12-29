@@ -11,7 +11,8 @@ import { camera, deny } from '../helpers/camera'
 vi.mock('html5-qrcode', () => import('../helpers/camera'))
 beforeEach(() => camera.reset())
 
-const found = (barcode: string, price = '29.9') =>
+const noDiscounts = { debitDiscount: '0', pixDiscount: '0', cashDiscount: '0' }
+const found = (barcode: string, price = '29.9', discounts = noDiscounts) =>
   json({
     barcode,
     sku: {
@@ -19,7 +20,7 @@ const found = (barcode: string, price = '29.9') =>
       sku: 'CS-7',
       description: '#7',
       price,
-      product: { id: 'p1', brand: 'Shimano', name: 'Chinu Sure', category: 'Anzol' },
+      product: { id: 'p1', brand: 'Shimano', name: 'Chinu Sure', category: 'Anzol', ...discounts },
     },
   })
 
@@ -50,9 +51,21 @@ describe('busca digitada', () => {
     screen.getByText('SKU: CS-7')
     screen.getByText('Shimano, Anzol')
     screen.getByText(/R\$\s29,90/)
+    expect(screen.queryByText('Débito')).toBeNull() // sem descontos, só o preço base
     expect(screen.getByRole('link', { name: 'Ver produto' }).getAttribute('href')).toBe(
       '/admin/products/p1/skus',
     )
+  })
+
+  it('mostra os três preços; sem desconto no débito, ele é o preço base', async () => {
+    const discounts = { debitDiscount: '0', pixDiscount: '7.5', cashDiscount: '10' }
+    renderScanner({ 'GET /lookup/789': () => found('789', '29.9', discounts) })
+    await typeCode('789')
+    const price = async (label: string) =>
+      (await screen.findByText(label)).nextElementSibling?.textContent
+    expect(await price('Débito')).toMatch(/R\$\s29,90/)
+    expect(await price('Pix (−7,5%)')).toMatch(/R\$\s27,66/)
+    expect(await price('Dinheiro (−10%)')).toMatch(/R\$\s26,91/)
   })
 
   it('avisa quando o código não existe', async () => {

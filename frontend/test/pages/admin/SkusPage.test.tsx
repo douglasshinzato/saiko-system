@@ -286,8 +286,34 @@ it('edita o produto sem sair da página', async () => {
     brand: 'Shimano',
     name: 'Chinu Kai',
     category: 'Anzol',
+    debitDiscount: 0,
+    pixDiscount: 0,
+    cashDiscount: 0,
   })
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('mostra os descontos do produto e deixa alterar um sem mexer nos outros', async () => {
+  let current = product({ debitDiscount: '5', pixDiscount: '7.5', cashDiscount: '10' })
+  const update = vi.fn((body: unknown) => {
+    current = { ...current, pixDiscount: '8' }
+    return json({ ...current, body })
+  })
+  openPage([seven], { 'GET /products/p1': () => json(current), 'PUT /products/p1': update })
+  await screen.findByText('Descontos: débito 5%, pix 7,5%, dinheiro 10%')
+  await clickButton('Editar produto')
+  await fill('Pix', '8')
+  await clickButton('Salvar')
+
+  await screen.findByText('Descontos: débito 5%, pix 8%, dinheiro 10%')
+  expect(update).toHaveBeenCalledExactlyOnceWith({
+    brand: 'Shimano',
+    name: 'Chinu Sure',
+    category: 'Anzol',
+    debitDiscount: 5,
+    pixDiscount: 8,
+    cashDiscount: 10,
+  })
 })
 
 it('colaborador vê preços e ordena, sem criar, editar ou excluir', async () => {

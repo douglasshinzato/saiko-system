@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Barcode, ArrowLeft, History, Tags } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/lib/api'
+import { DISCOUNTS, formatDiscount } from '@/lib/discount'
 import { parsePrice } from '@/lib/price'
 import { useAuth } from '@/hooks/useAuth'
 import type { Product, Sku } from '@/types/api'
@@ -137,9 +138,18 @@ export default function SkusPage() {
               <div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">{product?.name}</h1>
                 {product && (
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {product.brand}, {product.category}
-                  </p>
+                  <div className="mt-0.5 space-y-0.5 text-sm text-muted-foreground">
+                    <p>
+                      {product.brand}, {product.category}
+                    </p>
+                    <p>
+                      Descontos:{' '}
+                      {DISCOUNTS.map(
+                        ({ key, label }) =>
+                          `${label.toLowerCase()} ${formatDiscount(product[key])}%`,
+                      ).join(', ')}
+                    </p>
+                  </div>
                 )}
                 {isAdmin && product && (
                   <Button

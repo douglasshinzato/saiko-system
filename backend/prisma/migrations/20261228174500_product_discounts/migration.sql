@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Product" ADD COLUMN     "cashDiscount" DECIMAL(4,2) NOT NULL DEFAULT 0,
+ADD COLUMN     "debitDiscount" DECIMAL(4,2) NOT NULL DEFAULT 0,
+ADD COLUMN     "pixDiscount" DECIMAL(4,2) NOT NULL DEFAULT 0;
