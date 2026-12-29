@@ -5,7 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { DISCOUNTS, discountSchema, formatDiscount } from '@/lib/discount'
 import { priceSchema } from '@/lib/price'
+import type { Sku } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,12 +18,19 @@ const editSkuSchema = z.object({
   sku: z.string().trim().min(1, 'Obrigatório'),
   description: z.string().trim().min(1, 'Obrigatório'),
   price: priceSchema,
+  debitDiscount: discountSchema,
+  pixDiscount: discountSchema,
+  cashDiscount: discountSchema,
 })
 
 // No cadastro, o código em branco é gerado pela API
 const createSkuSchema = editSkuSchema.extend({ sku: z.string().trim() })
 
-export type SkuFormData = z.infer<typeof editSkuSchema>
+export type SkuFormData = z.output<typeof editSkuSchema>
+
+// Sem desconto, o campo fica vazio, com o 0 só como dica
+const discountToInput = (discount?: string) =>
+  Number(discount ?? 0) === 0 ? '' : formatDiscount(discount!)
 
 // Código sugerido pela API, pedido só depois de uma pausa na digitação da descrição
 function useSuggestedCode(productId: string | undefined, description: string) {
@@ -46,21 +55,28 @@ function useSuggestedCode(productId: string | undefined, description: string) {
 interface SkuFormProps {
   /** Informado só no cadastro: preenche o código automaticamente para este produto. */
   productId?: string
-  defaultValues?: SkuFormData
+  sku?: Sku // ausente no cadastro
   onSubmit: (d: SkuFormData) => void
   isLoading: boolean
 }
 
-export function SkuForm({ productId, defaultValues, onSubmit, isLoading }: SkuFormProps) {
+export function SkuForm({ productId, sku, onSubmit, isLoading }: SkuFormProps) {
   const {
     register,
     handleSubmit,
     setValue,
     control,
     formState: { errors },
-  } = useForm<SkuFormData>({
+  } = useForm<z.input<typeof editSkuSchema>, unknown, SkuFormData>({
     resolver: zodResolver(productId ? createSkuSchema : editSkuSchema),
-    defaultValues: defaultValues ?? { sku: '', description: '', price: '' },
+    defaultValues: {
+      sku: sku?.sku ?? '',
+      description: sku?.description ?? '',
+      price: sku?.price.replace('.', ',') ?? '',
+      debitDiscount: discountToInput(sku?.debitDiscount),
+      pixDiscount: discountToInput(sku?.pixDiscount),
+      cashDiscount: discountToInput(sku?.cashDiscount),
+    },
   })
   const [autoCode, setAutoCode] = useState(!!productId)
   const suggestedCode = useSuggestedCode(productId, useWatch({ control, name: 'description' }))
@@ -100,6 +116,26 @@ export function SkuForm({ productId, defaultValues, onSubmit, isLoading }: SkuFo
         <Input id="sku-price" placeholder="ex: 89,90" {...register('price')} />
         {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
       </div>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Descontos (%)</legend>
+        <div className="grid grid-cols-3 gap-3">
+          {DISCOUNTS.map(({ key, label }) => (
+            <div key={key} className="space-y-2">
+              <Label htmlFor={`sku-${key}`} className="text-muted-foreground">
+                {label}
+              </Label>
+              <Input
+                id={`sku-${key}`}
+                inputMode="decimal"
+                placeholder="0"
+                aria-invalid={!!errors[key]}
+                {...register(key)}
+              />
+              {errors[key] && <p className="text-sm text-destructive">{errors[key]?.message}</p>}
+            </div>
+          ))}
+        </div>
+      </fieldset>
       <Button id="sku-form-submit" type="submit" className="w-full" disabled={isLoading}>
         {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar
       </Button>

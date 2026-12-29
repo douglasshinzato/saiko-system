@@ -1,10 +1,21 @@
 import { z } from 'zod'
 import { priceSchema } from './price.js'
 
+// Porcentagem de desconto. A mesma regra está em frontend/src/lib/discount.ts.
+// Sem ela, o banco grava 0 ao criar; um default aqui zeraria o desconto a cada edição parcial.
+const discountSchema = z
+  .number()
+  .min(0, 'Desconto não pode ser negativo')
+  .max(99.99, 'Desconto deve ser menor que 100%')
+  .optional()
+
 export const createSkuSchema = z.object({
   sku: z.string().trim().min(1, 'Código SKU obrigatório').optional(), // sem ele, a API gera um
   description: z.string().trim().min(1, 'Descrição obrigatória'),
   price: priceSchema,
+  debitDiscount: discountSchema,
+  pixDiscount: discountSchema,
+  cashDiscount: discountSchema,
 })
 
 export const updateSkuSchema = createSkuSchema.partial()

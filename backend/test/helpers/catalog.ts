@@ -10,15 +10,16 @@ export function createProduct(data: Partial<Prisma.ProductCreateInput> = {}) {
 
 export function createSku(
   productId: string,
-  data: { sku?: string; description?: string; price?: number; barcodes?: string[] } = {},
+  data: Partial<Omit<Prisma.SkuUncheckedCreateInput, 'barcodes'>> & { barcodes?: string[] } = {},
 ) {
-  const { sku = 'CS-7', description = '#7', price = 29.9, barcodes = [] } = data
+  const { sku = 'CS-7', description = '#7', price = 29.9, barcodes = [], ...rest } = data
   return prisma.sku.create({
     data: {
       productId,
       sku,
       description,
       price,
+      ...rest,
       barcodes: { create: barcodes.map((barcode) => ({ barcode })) },
     },
   })

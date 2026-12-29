@@ -3,10 +3,6 @@ export interface Product {
   brand: string
   name: string
   category: string
-  // Descontos em porcentagem; Prisma Decimal serializa como string
-  debitDiscount: string
-  pixDiscount: string
-  cashDiscount: string
   skus?: Sku[]
   createdAt: string
   updatedAt: string
@@ -24,6 +20,10 @@ export interface Sku {
   sku: string
   description: string
   price: string // Prisma Decimal serializa como string
+  // Descontos em porcentagem
+  debitDiscount: string
+  pixDiscount: string
+  cashDiscount: string
   barcodes?: Barcode[]
   product?: Product
   createdAt: string
@@ -52,14 +52,14 @@ export interface LookupResult {
     sku: string
     description: string
     price: string
+    debitDiscount: string
+    pixDiscount: string
+    cashDiscount: string
     product: {
       id: string
       brand: string
       name: string
       category: string
-      debitDiscount: string
-      pixDiscount: string
-      cashDiscount: string
     }
   }
 }
@@ -70,7 +70,7 @@ export interface LabelOrder {
   id: string
   skuId: string | null // só em pedido de produto do catálogo
   // Preço e desconto atuais do catálogo, só na lista
-  sku?: { price: string; product: { debitDiscount: string } } | null
+  sku?: { price: string; debitDiscount: string } | null
   productName: string
   details: string
   price: string
